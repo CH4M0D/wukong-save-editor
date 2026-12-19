@@ -1,0 +1,85 @@
+# CLAUDE.md — Wukong Save Editor (Black Myth: Wukong PS5 save editor)
+
+## What this project is
+A free, open-source save editor for **Black Myth: Wukong on PS5**, for consoles that are not jailbroken.
+It is a fork of **Save Garage** by NotHGM (https://github.com/NotHGM/save-garage), which does the same for GTA VI.
+We keep Save Garage's approach and swap the GTA VI parts for Wukong:
+
+1. The PC pairs with the PS5 through the console's built-in **Data Transfer** feature.
+2. It downloads the encrypted Wukong save images.
+3. **GarlicSaves** decrypts them (and supplies the live keys the PS5 asks for during the transfer).
+4. The app edits the inner save (health/stamina/mana, Will, items, level/sparks/skill points).
+5. GarlicSaves re-encrypts the save to the user's account, and the app sends it back through Data Transfer.
+
+The work plan, with phases, tasks and done-checks, is in `docs/WORK_PLAN.md`. Always work on the phase the user names.
+Agreed order: Phase 1a (minimum rebrand) → Phase 2 (download + decrypt) → Phase 1b (full cleanup) → Phase 3 onwards.
+GTA-only code is disconnected, not deleted, until the app is proven to work for Wukong.
+
+## Non-negotiable rules
+- **Licence.** GPL-3.0 plus the additional terms in `NOTICE` (section 7). Keep `NOTICE`. Keep this exact line, unchanged
+  and visible, in the README, the app footer and the Credits view:
+  `Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)`
+  Say clearly in the README and the app that this is a modified, unofficial version, not made or supported by NotHGM.
+  Never use the name "Save Garage" or its logo for our app. Keep credits for every author listed in `NOTICE`/`CREDITS.md`.
+  Keep a link to https://savegarage.dev/support next to the attribution (their request).
+- **No money.** No donation or payment links that use the Save Garage or NotHGM names, and never repoint their support links.
+- **Nothing is sent to the PS5 before Phase 5**, and in Phase 5 only after the user explicitly says so.
+  Phases 1–4 are read-only towards the console.
+- **Never touch the transfer protocol framing** (vendor/poc, the data-channel body or its framing). The Save Garage
+  maintainer warns that a failed send-back may not be harmless in every case. Reuse it as it is.
+- **Back up before every change.** The original downloaded images are kept untouched; every edit works on a copy.
+- **No GTA VI artwork or GTA-only features** in our app (the artwork is Rockstar's and not covered by the GPL).
+- **Identify as our app** to GarlicSaves (`garlic.user_agent`), never as Save Garage. Don't add load on GarlicSaves
+  beyond what one user's save needs: no polling loops tighter than Save Garage's, no bulk jobs.
+- **No real PS5 in this environment.** Anything that talks to the console is tested by the user on their Windows PC.
+  Write code so it can be unit-tested with fixture files, and give the user short, exact test steps.
+- One branch and one pull request per phase. Never push to `main` directly.
+
+## Facts we rely on (and how sure we are)
+| Fact | Status |
+|---|---|
+| Wukong PS5 title ID `PPSA23226` | Confirmed (PlayStation Store, all regions checked) |
+| Second title ID `PPSA26286` | **Unverified** (from a search summary). Support it; confirm on a real download |
+| Save images named like `sdimg_ArchiveSaveFile2` | **Unverified**; matches PC naming `ArchiveSaveFile.X.sav` |
+| Inner file `ue4savegame.dpx.sav` (Unreal Engine save) | **Unverified**; confirm in Phase 2 |
+| Possible extra game-level layer ("dpx": encryption/compression/checksum) | **Unknown**; first job of Phase 3 |
+| PC `.sav` can be swapped into a PS5 save | **Unverified**; if true, PC modding research applies |
+| User's PS5 firmware | 14.40 (user-reported) |
+| Download works on 14.40.00.05 | Confirmed in Save Garage README |
+| Send-back on 14.40 | **Not confirmed.** Save Garage issue #126 (errors NW-102232-0, CE-112069-9, CE-120064-3) |
+| User has a PS Plus account | Yes (use cloud upload as a safety net before any send-back) |
+| User's computer | Windows PC on the same network as the PS5 |
+
+## Our own files
+- `engine/brand.py`: name, version, data folder name, user agent, attribution text, and the switches
+  `UPDATES_ENABLED`, `SG_HOSTED_SERVICES`, `VELOCITY_FAILOVER` (all off). Change fork behaviour here first.
+- `tests/test_wse_brand.py`: guards the fork's identity, switches and attribution.
+- Baseline: 4 upstream test files can't load on Windows here (3 need `numpy` for GTA maps, 1 is macOS-only).
+  Run tests with `.venv\Scripts\python -m pytest -q -n 4 --continue-on-collection-errors`.
+
+## Where things are in Save Garage (checked at commit 83b428f, 19 Dec 2026; line numbers approximate)
+- `engine/gtatitles.py`: `KNOWN` (GTA VI title IDs), `is_gta_name()`, `read()`. Picks which titles are downloaded.
+- `engine/app.py`: `GTA_TITLES` (~line 134); download job passes `'titles': GTA_TITLES` to the download worker
+  (~line 5900); GarlicSaves client `G = garlic.Garlic(...)` (~line 239); config and sign-in load at import
+  (`DATA`, `CFG`, `stored_signin`).
+- `engine/garlic.py`: class `Garlic` (~line 1361); `Garlic.decrypt(image_path, out_dir, on_status)` (~line 2469) is
+  generic, not GTA-specific. Errors subclass `GarlicError` (`GarlicRefused`, `Unavailable`, `BadResult`).
+- `engine/encsave.py`: `is_image()` (PFS magic `0x01332A0B` at offset 0x08, whole 64 KiB blocks);
+  `MAX_IMAGE = 32 MiB` — **check Wukong image sizes against this limit.** Also GTA-specific checks (JSAV/ASAV).
+- `engine/main.py`: `--mod <module>` runs a module in the same interpreter (handy for test scripts).
+- `engine/bootstrap.py` + updater: installs official Save Garage releases — must be disabled or repointed.
+- `docs/transfer-network.md`: how the Data Transfer catalogue (`app_info_tbl`, `users_savedata_tbl`) works.
+- `vendor/poc`: GarlicTransfer by earthonion (PS5 Data Transfer code). Don't modify.
+- `desktop/windows`: native Windows wrapper (C# WebView2, `SaveGarage.Desktop`, NSIS installer `SaveGarage.nsi`),
+  added in 83b428f; built by `.github/workflows/windows-release.yml` with gated SignPath signing for Save Garage.
+  Rename in Phase 1b; never reuse their signing setup.
+- Run from source: `python -m venv .venv`, `.venv\Scripts\pip install -r requirements.txt`,
+  `.venv\Scripts\python engine\main.py --open` (Python 3.10+, curl).
+
+Re-check these against the current fork before editing; Save Garage changes daily.
+
+## Working style
+- Before a phase: read the files it touches, list the planned changes, then make them.
+- After a phase: run the existing tests (`python -m pytest -q`), add tests for new code, update `docs/WORK_PLAN.md`
+  checkboxes, and write the PR description with exact test steps for the user.
+- When something needs the user's console, stop and ask; don't guess at console behaviour.

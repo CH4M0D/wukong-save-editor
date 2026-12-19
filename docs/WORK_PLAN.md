@@ -1,0 +1,203 @@
+# Work plan — Wukong Save Editor (Black Myth: Wukong PS5 save editor)
+
+Fork of Save Garage (NotHGM), GPL-3.0 + NOTICE terms. Read `CLAUDE.md` first: its rules apply to every phase.
+Each phase = one branch + one pull request. The user tests anything that touches the PS5 on their Windows PC.
+
+Status key: `[ ]` to do · `[x]` done · `[?]` blocked or waiting on the user
+
+---
+
+## Decisions (19 Dec 2026)
+- App name: **Wukong Save Editor**.
+- Order: **feasibility first.** Phase 1a (minimum rebrand so it's safe to run) → Phase 2 (download + decrypt) →
+  Phase 1b (full cleanup) → Phase 3 onwards. No big cleanup until we know GarlicSaves decrypts Wukong saves.
+- GTA-only code is **disconnected, not deleted** (unhooked from UI and startup; files kept) to keep upstream merges
+  easy. GTA artwork is still deleted (licence). Deleting the GTA code is a later decision, once the app works for Wukong.
+
+## Phase 0 — Setup (user)
+- [?] Connect GitHub to Claude (user will be prompted when it's needed, before the first push/PR).
+- [?] Fork https://github.com/NotHGM/save-garage under the app's name. For now `d:\BMW` is a local clone of upstream
+      (remote `upstream`, commit 83b428f); add the fork as `origin` before the first PR.
+- [x] Choose the app name and replace the placeholder in `CLAUDE.md` and this file.
+- [x] Put `CLAUDE.md` at the repo root and this file at `docs/WORK_PLAN.md`.
+- [ ] Install Python 3.10+ on the PC (only 3.7.9 found; Save Garage needs 3.10+).
+- [x] PS5 firmware recorded: 14.40.
+- [ ] Do not update the PS5 firmware until send-back is confirmed (see Phase 5).
+
+---
+
+## Phase 1a — Minimum rebrand (safe to run)
+Branch: `phase-1a-rebrand`
+
+All fork switches live in `engine/brand.py`.
+
+- [x] App name in page title and header (text name + placeholder icon `ui/art/wse-icon.svg`, not Save Garage's
+      wordmark/logo); attribution + "unofficial" notice + savegarage.dev/support link in footer and Credits view.
+      Save Garage's Discord/Support/VIP header buttons hidden; VIP link removed from the footer.
+- [x] Own data folder name `WukongSaveEditor` (app and updater both; from source it's `data/` in this repo).
+- [x] Auto-updater disabled: no check thread, `autoUpdate` forced off, check/install/restart API refused, and the
+      start-up update step (`bootstrap.run`) skipped.
+- [x] Own GarlicSaves user agent `WukongSaveEditor/0.1.0`, `X-Client` header and sign-in device name; Velocity's too.
+- [x] Save Garage hosted services off (`brand.SG_HOSTED_SERVICES`): key relay, backup service, volunteer pool, waiting
+      line, even if a user opts in.
+- [x] Velocity failover (third-party api.vty.dev, on by default upstream) off (`brand.VELOCITY_FAILOVER`).
+- [x] Short README of our own (attribution, unofficial notice, warnings, 14.40 caveat); upstream README moved to
+      `docs/UPSTREAM_README.md`.
+- [x] Update row, update pill and "Update automatically" hidden (state.update is null while updates are off); footer
+      shows "Version 0.1.0 (based on Save Garage 1.65.0)".
+- [x] No GTA VI artwork shown: masthead art off (`NO_GTA_ART` in `ui/app.js`), Credits view keeps every credit but
+      shows no pictures. (User report, 19 Dec: footer still had update controls, Credits full of GTA pictures.)
+- [x] Tests: `tests/test_wse_brand.py`.
+
+Left for Phase 1b (deliberately): deleting the GTA image files (`ui/art/*.webp`, vehicles, weapons, plates,
+standouts, `ui/map/land.webp`, `assets/banner*`, `assets/screens`) together with the GTA screens that still use them,
+and NOTICE's artwork section; "Save Garage"/GTA wording in screens, help and dialogs; the start-up console line
+"Save Garage running: <url>" (launchers and a test read it); the tip/VIP dialog code; the 3D views reading models
+from savegarage.dev; `pagecheck.py` links.
+
+Done when
+- [x] App starts from source on Windows with our name, our data folder, no updater, our user agent
+      (checked here: page title, footer, `/api/state` update auto off / idle, backup and pool unavailable).
+- [?] User confirms it starts on their PC (`.venv\Scripts\python engine\main.py --open`).
+
+---
+
+## Phase 1b — Rebrand and clean up (after Phase 2 passes)
+Branch: `phase-1b-cleanup`
+
+Tasks
+- [ ] Rename the app everywhere it shows a name (UI title, window title, README, build/package names, data folder name
+      so it never shares Save Garage's data folder).
+- [ ] Rename the native Windows wrapper `desktop/windows` (`SaveGarage.Desktop`, `SaveGarage.nsi` installer, icons)
+      and `.github/workflows/windows-release.yml` (it is wired to Save Garage's SignPath signing; disable signing or
+      set up our own).
+- [ ] New logo/icon (simple placeholder is fine).
+- [ ] README: what the app is, the exact attribution line, "modified, unofficial version of Save Garage, not made or
+      supported by NotHGM", link to https://savegarage.dev/support, credits for everyone in `NOTICE`/`CREDITS.md`,
+      warnings (Sony terms, backups, single-player only), and the firmware 14.40 send-back caveat.
+- [ ] Same attribution + "unofficial" notice in the app footer and Credits view.
+- [ ] Remove GTA VI artwork and screenshots (`ui/art`, `assets/banner*`, `assets/screens`, weapon/vehicle pictures)
+      and update `NOTICE`'s artwork section to match.
+- [ ] Disconnect GTA-only features (money, cheats, garage/cars, missions, looks, 3D viewer, VODKA/Xbox paths) from
+      the UI and startup path behind a clean boundary; keep their files for now. Transfer + GarlicSaves core remains.
+- [ ] Disable the auto-updater, or point it at our own GitHub releases with our own signing key.
+- [ ] Set our own GarlicSaves user agent (`garlic.user_agent`).
+- [ ] Repoint Save Garage's own backup-service settings only if we are allowed to use them; otherwise turn the fallback
+      off and say so in the README.
+
+Done when
+- [ ] App starts from source on Windows, shows our name, and the Credits view shows the attribution line.
+- [ ] No GTA artwork left (`git grep` / file listing checked).
+- [ ] Existing tests that cover the kept core still pass; tests for removed features are removed with them.
+
+---
+
+## Phase 2 — Download and decrypt Wukong saves (read-only)
+Branch: `phase-2-download`
+
+Tasks
+- [ ] Replace the GTA title list with Wukong's: `PPSA23226` and `PPSA26286` (second ID unverified; log which one the
+      console actually reports). Replace `is_gta_name()` with a Wukong name match ("Black Myth: Wukong").
+- [ ] Download: pair, fetch only Wukong's saves, keep the encrypted images untouched as a backup zip.
+- [ ] Remove GTA-specific checks from the image/save handling (JSAV/ASAV etc.). Check Wukong image sizes against
+      `encsave.MAX_IMAGE` (32 MiB) and raise it if needed.
+- [ ] Decrypt each image through GarlicSaves (`Garlic.decrypt`). Handle refusals and "busy" the way Save Garage does.
+- [ ] Show a read-only save list: slot (from names like `sdimg_ArchiveSaveFile2`), file names and sizes inside each
+      decrypted save, and whether `ue4savegame.dpx.sav` (or similar) is present.
+- [ ] "Export decrypted save" button so the user can send a copy for Phase 3.
+- [ ] Unit tests with fixture files (fake PFS images, fake decrypted folders).
+
+User test steps (in the PR description)
+1. Make a fresh manual save in Wukong. Upload it to PS Plus cloud as a safety net.
+2. Run the app from source, sign in to GarlicSaves, pair, download.
+3. Report: title ID found, number of images, decrypt result, file names inside, any error codes.
+
+Done when
+- [ ] The user's real Wukong save downloads and decrypts on firmware 14.40.
+- [ ] We know the inner file names and sizes. Nothing was sent to the PS5.
+
+Stop here if GarlicSaves refuses Wukong saves; report back before any other work.
+
+---
+
+## Phase 3 — Map the save format (research)
+Branch: `phase-3-format` (notes + a read-only parser)
+
+Tasks
+- [ ] Check for a game-level layer on the inner file first:
+      - Does it start with the Unreal save magic `GVAS`? If yes, it's a plain UE save.
+      - If not: check for compression headers (zlib `78 9C`/`78 DA`, Oodle, LZ4), high entropy (encryption),
+        or a header/footer with a size or checksum. Document what wraps it.
+- [ ] Compare with PC Wukong saves (`ArchiveSaveFile.X.sav`) and existing PC research or editors (check their
+      licences before reusing anything). If the PS5 inner file matches the PC format, reuse that knowledge.
+- [ ] Get two decrypted saves from the user: one before and one after a single small change (e.g. spend exactly some
+      Will; pick up one item; level up once). Diff them to locate each value.
+- [ ] Map: health, stamina, mana; Will; items and materials (IDs + counts); level, sparks, skill points.
+- [ ] Record each field: path or offset, type, valid range, and anything that must change with it (checksums, totals).
+- [ ] Write `docs/wukong-save-format.md` and a read-only parser that prints these values.
+
+Done when
+- [ ] The parser reads the user's values correctly (user confirms against the game).
+- [ ] Any game-level layer can be undone and redone byte-for-byte (round-trip test: unpack → repack → identical file).
+
+---
+
+## Phase 4 — The editor (no send-back yet)
+Branch: `phase-4-editor`
+
+Tasks
+- [ ] Editor UI for the Phase 3 fields with limits taken from the game (never above in-game maximums).
+- [ ] Every edit works on a copy; the original backup is never changed.
+- [ ] Writer: apply edits, redo any game-level layer and checksums, then a validation step:
+      re-parse the written file, confirm the edited values, confirm untouched data is byte-identical.
+- [ ] "Export edited save" (decrypted) so the user can inspect it.
+- [ ] Unit tests: edit → write → re-read for each field; round-trip with no edits gives an identical file.
+
+Done when
+- [ ] Edits round-trip correctly in tests and on the user's real decrypted save.
+
+---
+
+## Phase 5 — Encrypt and send back (riskiest)
+Branch: `phase-5-send-back`
+
+Before starting
+- [?] Check Save Garage issue #126 and its latest release notes: is send-back confirmed on 14.40 (or the user's current
+      firmware)? Pull in any fix from upstream. If it's still broken, stop and tell the user.
+
+Tasks
+- [ ] Encrypt the edited save to the user's account through GarlicSaves (as Save Garage does at send-back).
+- [ ] Before the transfer: check the encrypted image (PFS magic, block size, size vs original, title and account).
+- [ ] Send back through Data Transfer using Save Garage's unchanged transfer code. Tick only User data, never console
+      settings (Save Garage 1.61.0 behaviour).
+- [ ] Clear safety steps in the UI: PS Plus cloud upload first, edit a spare manual save, never the only save.
+- [ ] Log the console's data-channel requests (as Save Garage 1.52.0 does) so failures can be reported upstream.
+
+User test steps
+1. Upload the current Wukong save to PS Plus cloud. Keep the app's backup zip.
+2. Make one small edit (e.g. a little Will) on a spare manual save.
+3. Send back. Report any error code (NW-…, CE-…).
+4. Load the edited save in Wukong; check the value, save in-game, reload.
+
+Done when
+- [ ] An edited save loads in Wukong on the user's PS5 and survives save-and-reload.
+
+---
+
+## Phase 6 — Release
+Branch: `phase-6-release`
+
+- [ ] README guide with steps, screenshots of our app only, warnings and the firmware notes.
+- [ ] Windows build (portable zip and/or installer), checksums, GitHub release.
+- [ ] Confirm every licence item from `CLAUDE.md` once more.
+- [ ] Tell the Save Garage developer and the GarlicSaves Discord about the project.
+- [ ] Plan for staying in sync with upstream Save Garage (transfer and GarlicSaves fixes).
+
+---
+
+## Open questions
+- Does GarlicSaves accept Wukong saves through the same API Save Garage uses? (Phase 2)
+- Is `PPSA26286` a real Wukong title ID, and which one does the user own? (Phase 2)
+- Does the inner save have its own encryption/compression/checksum? (Phase 3)
+- Does send-back work on firmware 14.40 for the user's console? (Phase 5, Save Garage #126)
+- May forks use Save Garage's backup service and volunteer worker pool? (Ask NotHGM; Phase 1)
