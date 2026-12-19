@@ -88,7 +88,9 @@ if __name__ == '__main__':
     else:
         _options(sys.argv[1:])
         stack_dump_later()
-        import bootstrap                # installs an update downloaded earlier, before the app's modules load
-        bootstrap.run(BASE)
+        import brand
+        if brand.UPDATES_ENABLED:       # Wukong Save Editor: the update step installs Save Garage releases, so it is off
+            import bootstrap            # installs an update downloaded earlier, before the app's modules load
+            bootstrap.run(BASE)
         import app
         app.main()

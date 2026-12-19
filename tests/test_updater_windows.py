@@ -20,6 +20,7 @@ sys.path.insert(0, str(ROOT / 'engine'))
 
 import bootstrap
 import updater
+import brand  # noqa: E402  (Wukong Save Editor switches)
 
 
 class QuietHandler(http.server.BaseHTTPRequestHandler):
@@ -248,6 +249,7 @@ class PackageBuildJsonTests(unittest.TestCase):
             self.assertTrue(updater._names(b2['files']))
 
 
+@unittest.skipUnless(brand.UPDATES_ENABLED, 'Wukong Save Editor never installs Save Garage releases (brand.UPDATES_ENABLED)')
 class BootstrapEndToEndTests(unittest.TestCase):
     def _make_fake_install(self, td, port):
         inst = td / 'SaveGarage'

@@ -22,6 +22,7 @@ from unittest.mock import Mock, patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'engine'))
 import garlic
 import relayworker
+import brand  # noqa: E402  (Wukong Save Editor switches)
 
 TOKEN = 'c' * 64
 ACCOUNT = '0123456789abcdef'
@@ -438,6 +439,7 @@ def post(app, path, body):
     return int(head.split()[1]), json.loads(answer)
 
 
+@patch('brand.SG_HOSTED_SERVICES', True)   # Wukong Save Editor: off by default; the mechanism stays tested
 class AppSetting(unittest.TestCase):
     """engine/app.py: which builds get the backup service, and the user's switch."""
 

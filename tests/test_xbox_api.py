@@ -21,6 +21,7 @@ from urllib.parse import urlsplit
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'engine'), str(ROOT / 'vendor')]
 import app
+import brand      # Wukong Save Editor: our own User-Agent
 import money
 import savedit
 import xboxsave as X
@@ -233,7 +234,7 @@ class XboxApi(unittest.TestCase):
             self.assertEqual(len(gets), 2)                                  # one retry after the transient failure
             self.assertEqual(gets[0][0], X.KEYS_SOURCE_URL)
             self.assertEqual(len(ua), 1)                                    # one fetcher, reused across the attempts
-            self.assertTrue(ua[0].startswith('SaveGarage/') and app.VERSION in ua[0])   # a proper User-Agent (#190)
+            self.assertTrue(ua[0].startswith('WukongSaveEditor/') and brand.VERSION in ua[0])   # a proper User-Agent (#190)
             self.call('POST', '/api/xbox/keys', b'{"forget": true}', ctype='application/json')
             # a persistent network failure: tried XBOX_KEYS_TRIES times, then the exact curl error is surfaced
             del gets[:]

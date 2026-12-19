@@ -32,6 +32,7 @@ import time
 import urllib.error
 import urllib.request
 import zipfile
+import brand                                    # Wukong Save Editor: our own name in the User-Agent
 
 try:                                            # Windows long-path support, matching garlic.Garlic's extraction
     import winpath
@@ -138,7 +139,7 @@ class VelocityCrypt:
     def __init__(self, base_url=DEFAULT_BASE_URL, *, version=None, opener=None, poll_every=POLL_EVERY,
                  poll_timeout=POLL_TIMEOUT, http_timeout=HTTP_TIMEOUT, on_note=None):
         self.base_url = base_url.rstrip('/')
-        self.user_agent = 'SaveGarage-Velocity/%s' % (version or 'test')
+        self.user_agent = brand.APP_ID + '-Velocity/%s' % (version or 'test')     # our name, never Save Garage's
         self._opener = opener or urllib.request.build_opener()
         self.poll_every = poll_every
         self.poll_timeout = poll_timeout

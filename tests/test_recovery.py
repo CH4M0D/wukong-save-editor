@@ -14,6 +14,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'engine'))
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # test_jsav_padding.py, when run on its own
 import app
+import brand  # noqa: E402  (Wukong Save Editor switches)
 
 CONSOLE = {'hostId': 'C0151B94DE35', 'host': '192.0.2.10', 'name': 'PS5', 'firmware': '14230000'}
 OWNER, TITLE, SLOT = '1447854c', 'PPSA01547', 'sdimg_SAVEDATASARC0001'
@@ -498,6 +499,7 @@ class StaleSelectionTests(unittest.TestCase):
             self.assertEqual(post('/api/restore', {'selectionId': 'b' * 24})[1]['error'], 'selection_changed')
             self.assertEqual(post('/api/upload', {})[1]['error'], 'selection_changed')
 
+    @patch('brand.UPDATES_ENABLED', True)   # Wukong Save Editor: off by default
     def test_the_footer_still_checks_for_updates_while_a_file_is_open_on_its_own(self):
         with patch.dict(app.STATE, self.OPEN, localEdit=True), patch.object(app.UPDATER, 'check_now') as check:
             status, answer = post('/api/update/check')

@@ -28,6 +28,8 @@ sys.path[:0] = [str(HERE), str(ROOT / 'engine')]
 import garlic  # noqa: E402
 import installtoken  # noqa: E402
 import saveline  # noqa: E402
+from unittest.mock import patch
+import brand  # noqa: E402  (Wukong Save Editor switches)
 
 TOKEN = 'a' * 64
 IID = '0123456789abcdef0123456789abcdef'
@@ -720,6 +722,7 @@ class ThroughTheLine(unittest.TestCase):
 
 
 # ---------------------------------------------------------------- the app's wiring
+@patch('brand.SG_HOSTED_SERVICES', True)   # Wukong Save Editor: off by default; the mechanism stays tested
 class App(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

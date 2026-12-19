@@ -22,6 +22,7 @@ import models3d
 import pagecheck
 import assetgrant
 import keepawake
+import brand                                # Wukong Save Editor: name, data folder, which upstream services are on
 
 MAX_RECOVERY = 32 * 1024 * 1024
 # secapp-160: the largest request body taken at all (the biggest upload is encsave.MAX_UPLOAD, 192 MiB), and the largest
@@ -43,7 +44,7 @@ elif os.name == 'nt':
     APP_SUPPORT = Path(os.environ.get('LOCALAPPDATA', str(Path.home())))
 else:
     APP_SUPPORT = Path(os.environ.get('XDG_DATA_HOME') or Path.home() / '.local' / 'share')
-DATA = APP_SUPPORT / 'SaveGarage' if DESKTOP else ROOT / 'data'
+DATA = APP_SUPPORT / brand.DATA_DIR_NAME if DESKTOP else ROOT / 'data'    # never Save Garage's own data folder
 # A host that keeps its data elsewhere names the folder itself (Save Garage for Android and for iPhone: the app's own
 # storage). The mobile settings below all do nothing unless they are set; a computer sets none of them.
 if os.environ.get('SAVEGARAGE_DATA'):
@@ -114,9 +115,9 @@ COOKIE = 'sg_session_%d' % PORT                 # one per port: a browser sends 
 SHELL = os.environ.get('SAVEGARAGE_SHELL', '')
 SHELL = SHELL if re.fullmatch(r'[a-z][a-z-]{0,15}/[0-9][0-9.]{0,15}', SHELL) else ''
 # what a browser without the session cookie gets for a page: an old tab of a desktop app's session, or a copied address
-CLOSED_PAGE = ('<!doctype html><meta charset="utf-8"><meta name="color-scheme" content="dark"><title>Save Garage</title>'
+CLOSED_PAGE = ('<!doctype html><meta charset="utf-8"><meta name="color-scheme" content="dark"><title>Wukong Save Editor</title>'
                '<body style="font:16px system-ui,sans-serif;background:#100f27;color:#f8f0e8;margin:3em">'
-               '<h1>This Save Garage page has closed</h1><p>Open Save Garage again from its app.</p></body>').encode('utf-8')
+               '<h1>This Wukong Save Editor page has closed</h1><p>Open Wukong Save Editor again.</p></body>').encode('utf-8')
 # the page's own file types, named here rather than by the system's MIME table (Windows can map .js to text/plain, which
 # a module script with nosniff refuses)
 STATIC_TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
@@ -239,7 +240,7 @@ def stored_signin(cfg):
 ACCOUNT = {'signin': stored_signin(CFG)}                     # the stored sign-in, or None
 G = garlic.Garlic(CFG.get('serverUrl'), DEV_KEY or (ACCOUNT['signin'] or {}).get('key'), CFG.get('proxy'),
                   install_id=None if DEV_KEY else (ACCOUNT['signin'] or {}).get('installation'))
-G.user_agent = garlic.user_agent(VERSION)                   # GitHub #190: Save Garage's own, not curl's
+G.user_agent = brand.user_agent()                           # our own name and version, never Save Garage's (CLAUDE.md)
 G.priority = lambda: account_priority()       # 1.59.2: the account's Priority (GitHub #344), for the line and Show details
 # 1.59.0: GarlicSaves' public stats for the page's waiting lines and GarlicSaves problem cards (GET /api/garlic/stats),
 # asked through G's curl, cached and backed off (engine/garlicstats.py); never asked by a job
@@ -366,7 +367,10 @@ def _own_worker():
 
 def _relay_keys():
     """Save Garage's own key relay at savegarage.dev when this is an official build (it carries a signing token; a
-    source build or fork has none and gets None). Keys only: nothing of a save ever goes to it."""
+    source build or fork has none and gets None). Keys only: nothing of a save ever goes to it. Never in Wukong Save
+    Editor while brand.SG_HOSTED_SERVICES is off."""
+    if not brand.SG_HOSTED_SERVICES:
+        return None
     try:
         import relayworker
         r = relayworker.RelayWorker(version=VERSION)
@@ -395,7 +399,10 @@ def _backup_service(use=None):
     """Save Garage's backup service for the save crypto (relayworker.RelayCrypto, savegarage.dev's relay running the job
     on the maintainer's worker console): only in an official build (it carries the relay token), and only when the user
     has no worker of their own in config.json, or asks theirs first ("use": "first"; the backup is then GarlicSaves'
-    fallback behind it). It needs a GarlicSaves sign-in and only runs while backup_on(). None otherwise."""
+    fallback behind it). It needs a GarlicSaves sign-in and only runs while backup_on(). None otherwise, and always None
+    in Wukong Save Editor while brand.SG_HOSTED_SERVICES is off."""
+    if not brand.SG_HOSTED_SERVICES:
+        return None
     w = CFG.get('worker') if isinstance(CFG, dict) else None
     if isinstance(w, dict) and w.get('host'):
         import localworker
@@ -441,14 +448,14 @@ def _pool_cfg():
 def pool_keys_allowed():
     """Whether the player opted the pool in for transfer keys (ppr_derive): the lighter consent, because a key request
     is the 32-byte handshake only and carries no save, account ID or sign-in. Off by default."""
-    return _pool_cfg().get('keys') is True
+    return brand.SG_HOSTED_SERVICES and _pool_cfg().get('keys') is True     # never while Save Garage's services are off
 
 
 def pool_crypt_allowed():
     """Whether the player opted the pool in for the save crypto (decrypt, encrypt, resign): the explicit consent,
     because the save and its PSN account ID are decrypted/encrypted on a volunteer's console, held in memory only. Off
     by default, and never implied by the keys consent or the backup switch."""
-    return _pool_cfg().get('crypt') is True
+    return brand.SG_HOSTED_SERVICES and _pool_cfg().get('crypt') is True    # never while Save Garage's services are off
 
 
 def _token_provider():
@@ -508,8 +515,9 @@ POOL_CRYPT = _pool_crypt_service()
 #     reading asked for: never interrupt a possibly-Priority user. A signed-in free account reads False from its
 #     GarlicSaves sign-in answer, so the common non-priority user gets the failover by default.
 def velocity_failover_on():
-    """Whether the Velocity crypt failover member is on (default on; SAVEGARAGE_VELOCITY=off turns it off)."""
-    return velocity.failover_on()
+    """Whether the Velocity crypt failover member is on. Upstream: on by default (SAVEGARAGE_VELOCITY=off turns it off).
+    Wukong Save Editor: off unless brand.VELOCITY_FAILOVER is set, since it sends the save to a third party."""
+    return brand.VELOCITY_FAILOVER and velocity.failover_on()
 
 
 class _VelocityChainMember:
@@ -1089,8 +1097,11 @@ def load_signin():
 # build downloads and stages a newer signed version, installed on the next start; a source checkout or any other
 # layout only shows that one is out. The page's update prompt can install one version the user chooses
 # (/api/update/install) and skip one (skipVersion).
+# Wukong Save Editor: the updater installs official Save Garage releases, so it is off (brand.UPDATES_ENABLED): no
+# check is ever made, automatic updates are off, and the page's check / install / restart requests are refused.
 UPDATER = updater.Updater(VERSION, updater.detect(ROOT, VERSION, DESKTOP), proxy=G.proxy,
-                          busy=lambda: JOB['status'] == 'running', auto=CFG.get('autoUpdate', True) is not False,
+                          busy=lambda: JOB['status'] == 'running',
+                          auto=brand.UPDATES_ENABLED and CFG.get('autoUpdate', True) is not False,
                           skip=CFG.get('skipVersion'))
 RESTART = threading.Event()                                 # set by /api/update/restart: main() starts Save Garage again
 SRV = {'s': None}
@@ -1121,6 +1132,8 @@ LINE_SETTING = 'saveLine'
 
 
 def line_on():
+    if not brand.SG_HOSTED_SERVICES:                        # Save Garage's own waiting line: off in Wukong Save Editor
+        return False
     forced = saveline.env_setting()
     return forced if forced is not None else CFG.get(LINE_SETTING) is True
 
@@ -9178,7 +9191,9 @@ def public_state(polling=False):
         s['canQuit'] = DESKTOP
         s['shell'] = SHELL or None
         s['version'] = VERSION
-        s['update'] = update_state()
+        s['app'] = {'name': brand.APP_NAME, 'version': brand.VERSION}    # Wukong Save Editor's own name and version
+        # Wukong Save Editor: no update row, pill or prompt while the updater is off (the page hides them without one)
+        s['update'] = update_state() if brand.UPDATES_ENABLED else None
         s['garlic'] = garlic_state()
         s['garlicHealth'] = garlic_health()
         s['encryptedCrypto'] = enc_crypto_ready()      # an encrypted PS5 save can be opened and exported (sign-in or worker)
@@ -9373,7 +9388,7 @@ def xbox_fetch_keys():
     its values when it is exactly that file. A transient network failure is retried a couple of times; the exact curl
     error is surfaced in the detail so a real block can be diagnosed (Show details). Nothing about the user or the saves
     goes out, and the manual 'Load the file myself' path stays."""
-    fetcher = updater.Fetcher(G.proxy, user_agent=garlic.user_agent(VERSION))
+    fetcher = updater.Fetcher(G.proxy, user_agent=brand.user_agent())     # ours, never Save Garage's
     data = None
     for attempt in range(XBOX_KEYS_TRIES):
         try:
@@ -11276,6 +11291,14 @@ class H(BaseHTTPRequestHandler):
                 else:
                     save_config(remove=(POOL_SETTING,))
                 return self._send(200, pool_state())
+            if not brand.UPDATES_ENABLED and path in ('/api/update/check', '/api/update/install', '/api/update/restart'):
+                if path == '/api/update/check':        # Wukong Save Editor: never asks Save Garage's releases
+                    return self._send(200, None)       # the page's state.update is null while updates are off
+                raise Fail('no_update')                # ... and never installs one
+            if not brand.UPDATES_ENABLED and path == '/api/update/settings' and body.get('auto') is True:
+                body = {k: v for k, v in body.items() if k != 'auto'}    # automatic updates can't be turned on
+                if 'skip' not in body:
+                    return self._send(200, update_state())
             if path == '/api/update/check':            # check GitHub for a new version now
                 UPDATER.check_now()
                 return self._send(200, update_state())
@@ -11788,7 +11811,8 @@ def main():
         threading.Thread(target=idle_watch, daemon=True).start()
     if open_ui:
         open_browser(url)
-    UPDATER.start()
+    if brand.UPDATES_ENABLED:                       # Wukong Save Editor: never checks Save Garage's releases
+        UPDATER.start()
     AWAKE.enable()                              # awake-161: from now on a job keeps the computer from sleeping
     ACCOUNT_INFO['live'] = True
     account_check()                             # the signed-in account's name and Priority (1.59.0), in the background

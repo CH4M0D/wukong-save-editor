@@ -1,0 +1,8 @@
+# Wukong Save Editor: tools for running the tests (not needed to run the app).
+#   .venv\Scripts\pip install -r requirements.txt -r requirements-dev.txt
+#   .venv\Scripts\python -m pytest -q -n 4 --timeout=180 --continue-on-collection-errors
+pytest
+pytest-xdist
+pytest-timeout
+# optional: browser checks of the page with the installed Microsoft Edge (no browser download needed)
+playwright

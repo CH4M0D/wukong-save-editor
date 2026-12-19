@@ -14,12 +14,12 @@ class ClientHeader(unittest.TestCase):
         return g
 
     def test_version_from_user_agent(self):
-        self.assertEqual(self.g(garlic.user_agent('1.59.4')).client_header(), 'X-Client: SaveGarage/1.59.4')
+        self.assertEqual(self.g(garlic.user_agent('1.59.4')).client_header(), 'X-Client: WukongSaveEditor/1.59.4')
 
     def test_no_version(self):
-        self.assertEqual(self.g(garlic.USER_AGENT).client_header(), 'X-Client: SaveGarage')
-        self.assertEqual(self.g('curl/8.0 x').client_header(), 'X-Client: SaveGarage')
-        self.assertEqual(self.g(None).client_header(), 'X-Client: SaveGarage')
+        self.assertEqual(self.g(garlic.USER_AGENT).client_header(), 'X-Client: WukongSaveEditor')
+        self.assertEqual(self.g('curl/8.0 x').client_header(), 'X-Client: WukongSaveEditor')
+        self.assertEqual(self.g(None).client_header(), 'X-Client: WukongSaveEditor')
 
     def test_sent_by_both_request_builders(self):
         src = open(garlic.__file__, encoding='utf-8').read()

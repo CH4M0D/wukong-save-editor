@@ -19,8 +19,9 @@ DEFAULT_SERVER = 'https://garlicsaves.com'
 DEV_KEY_ENV = 'SAVEGARAGE_DEV_WORKER_KEY'
 # The User-Agent of every request to GarlicSaves (GitHub #190: some networks get curl's own turned away). engine/app.py
 # puts the version in (user_agent()). Nothing about the user or the computer.
-PROJECT_URL = 'https://github.com/NotHGM/save-garage'
-USER_AGENT = 'SaveGarage (+%s)' % PROJECT_URL
+import brand                                    # Wukong Save Editor: our own name, never Save Garage's (CLAUDE.md)
+PROJECT_URL = brand.PROJECT_URL
+USER_AGENT = brand.user_agent(None)
 NOWIN = 0x08000000 if os.name == 'nt' else 0
 # GarlicSaves takes at most so many jobs a minute from each worker key. A rate limit that comes without a Retry-After is
 # taken to last this many seconds.
@@ -39,7 +40,7 @@ INSTALL_HEADER = 'X-Installation-Id'
 CLIENT_HEADER = 'X-Client'
 
 # The sign-in: GarlicSaves' device authorisation, adapted from GarlicTransfer 0.4.0 (electron/device_auth.cjs, GPL-3.0).
-DEVICE_NAME = 'Save Garage'     # what GarlicSaves calls this installation: the app's name, nothing about the computer
+DEVICE_NAME = brand.APP_NAME    # what GarlicSaves calls this installation: the app's name, nothing about the computer
 SIGNIN_LIMIT = 600              # seconds a sign-in waits for the user at most (less when its code expires sooner)
 SIGNIN_EVERY = 3                # the fewest seconds between two checks, whatever interval GarlicSaves asks for
 SIGNIN_SLOWER = 5               # seconds added to the interval each time GarlicSaves asks to slow down (HTTP 429)
@@ -74,9 +75,8 @@ def valid_key(v):
 
 
 def user_agent(version):
-    """Save Garage's User-Agent for GarlicSaves: its name and version and where it comes from."""
-    v = str(version or '')
-    return 'SaveGarage/%s (+%s)' % (v, PROJECT_URL) if re.fullmatch(r'[0-9A-Za-z.+-]{1,32}', v) else USER_AGENT
+    """Our User-Agent for GarlicSaves: Wukong Save Editor's name and version (brand.user_agent), never Save Garage's."""
+    return brand.user_agent(version)
 
 
 _PROXY_BAD = re.compile(r'[\s\x00-\x1f\x7f]')   # what curl's -x can't hold: any whitespace (inner) or a control character
@@ -1680,10 +1680,11 @@ class Garlic:
             raise GarlicError('bad response: HTTP %d, %s' % (status, headers.get('content-type', 'no content type')[:40]))
 
     def client_header(self):
-        """The CLIENT_HEADER line: 'X-Client: SaveGarage/<version>', taken from the User-Agent (user_agent()), or plain
-        'SaveGarage' when the User-Agent carries no version."""
+        """The CLIENT_HEADER line: 'X-Client: WukongSaveEditor/<version>', taken from the User-Agent (user_agent()), or
+        plain 'WukongSaveEditor' when the User-Agent carries no version (brand.APP_ID; never Save Garage's name)."""
         name = str(self.user_agent or '').split(' ', 1)[0]
-        return '%s: %s' % (CLIENT_HEADER, name if re.fullmatch(r'SaveGarage/[0-9A-Za-z.+-]{1,32}', name) else 'SaveGarage')
+        ok = re.fullmatch(re.escape(brand.APP_ID) + r'/[0-9A-Za-z.+-]{1,32}', name)
+        return '%s: %s' % (CLIENT_HEADER, name if ok else brand.APP_ID)
 
     def reachable(self):
         """Whether GarlicSaves answers at all, for key_service_check and backend_reachable: a direct GET of its public
