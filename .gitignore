@@ -23,3 +23,4 @@ mm-hq*.zip
 # Wukong Save Editor: the report and exports the page saves (the user's own save data)
 wukong-report*.json
 wukong-*.zip
+/wukong-gamefiles/
