@@ -62,6 +62,11 @@
   }
 
   function errorText(code, detail) {
+    // vendor/poc's check before a download: the PS5 now reports another system software version (an update) or ID
+    if (/console identity changed/i.test(detail || '')) {
+      return 'Your PS5’s system software changed since you chose it (after an update, for example), so it has to be ' +
+        'paired again. In step 2, type its IP address and click “Use this address”, then Pair, then Download.\n' + detail;
+    }
     const known = ERRORS[code];
     return (known || ('Problem: ' + (code || 'unknown'))) + (detail ? '\n' + detail : '');
   }
