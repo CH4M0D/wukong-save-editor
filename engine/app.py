@@ -3907,8 +3907,8 @@ def entry_row(meta, new_id, target, title, total):
 
 # sce_sdmemory is the game's autosave (what Continue loads); its memory.dat has the same format as manual saves
 SLOT_RE = re.compile(r'sdimg_(SAVEDATASARC\d+|sce_sdmemory)')
-if brand.GAME == 'wukong':                      # Wukong Save Editor: every save image is a save (names not known yet)
-    SLOT_RE = re.compile(r'sdimg_[A-Za-z0-9_]+')
+if brand.GAME == 'wukong':                      # Wukong Save Editor: every save image is a save (wukongsave.SLOT_NAME),
+    SLOT_RE = re.compile(wukongsave.SLOT_NAME)  # but the PS5's own backup copies (sdimg_sce_bu_...)
 
 
 def read_slot(name, top, standalone=False):
@@ -5007,6 +5007,8 @@ def pending_decrypt_public():
 def page_order(names):
     """Story slot files in the order the page lists them (ui/app.js sortedSlots): the Autosave first, then the manual
     saves from the highest number down. The first is the save the page opens after a download."""
+    if brand.GAME == 'wukong':                  # Wukong Save Editor: the game's saves (ArchiveSaveFile<n>) first
+        return wukongsave.page_order(names)
     return sorted(sorted(names, reverse=True), key=lambda n: n != savedit.AUTOSAVE_FILE)
 
 

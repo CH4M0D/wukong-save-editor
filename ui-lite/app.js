@@ -161,9 +161,32 @@
     show('btn-retry-decrypt', !running && !!c && job.kind === 'download' && job.status === 'error' &&
       ['decrypt_failed', 'garlic_unavailable', 'garlic_unreachable', 'decrypt_bad'].includes((job.error || {}).code));
 
+    renderPending(running);
     renderJob(job, running);
     renderSaves();
     show('btn-quit', !!st.canQuit);
+  }
+
+  // a download on this computer that isn't decrypted yet (GET /api/pending-decrypt): decrypted again without the PS5
+  // (POST /api/retry-decrypt). Asked for at most every 10 s, only while nothing runs and nothing is open.
+  let pending = null, pendingAt = 0;
+  function renderPending(running) {
+    const want = !!st.console && !st.hasSession && !running;
+    if (want && Date.now() - pendingAt > 10000) {
+      pendingAt = Date.now();
+      api('/api/pending-decrypt').then((r) => { pending = r.pending; renderPending(false); }).catch(() => {});
+    }
+    const p = want && pending;
+    show('pending', !!p);
+    if (p) {
+      text('pending-text', `A download from ${dateText(p.date)} is on this computer and isn’t decrypted yet ` +
+        `(${p.decryptedCount} of ${p.slotCount} saves decrypted).`);
+      $('btn-pending').disabled = busy;
+    }
+  }
+  function dateText(d) {        // "20261219-232917" -> local date and time
+    const m = /^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})$/.exec(String(d));
+    return m ? new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6]).toLocaleString() : String(d);
   }
 
   function fwText(fw) {
@@ -306,6 +329,7 @@
   on('btn-forget', () => act(() => api('/api/pair/forget', {})));
   on('btn-download', () => act(() => { show('job-error', false); return api('/api/download', {}); }));
   on('btn-retry-decrypt', () => act(() => api('/api/retry-decrypt', {})));
+  on('btn-pending', () => act(() => { pending = null; return api('/api/retry-decrypt', {}); }));
   on('btn-cancel', () => act(() => api('/api/cancel', {})));
   on('btn-quit', () => act(async () => { await api('/api/quit', {}); document.body.textContent = 'Wukong Save Editor has closed. You can close this window.'; }));
   on('btn-report', () => act(async () => {

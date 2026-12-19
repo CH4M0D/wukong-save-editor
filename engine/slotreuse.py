@@ -9,7 +9,13 @@ import tempfile
 from contextlib import closing
 from pathlib import Path
 
+import brand
 import winpath
+import wukongsave
+
+# the save images the slot cache keeps: GTA VI's story saves, or (Wukong Save Editor, brand.GAME) any save image but
+# the PS5's own backup copies (wukongsave.SLOT_NAME)
+SLOT_NAME = wukongsave.SLOT_NAME if brand.GAME == 'wukong' else r'sdimg_(?:SAVEDATASARC[0-9]+|sce_sdmemory)'
 
 
 def digest(path):
@@ -160,7 +166,7 @@ def reuse_entry(lib, entry, path):
 
 def scope(console, owner, title, name):
     if (not re.fullmatch('[0-9a-fA-F]{8}', owner) or not re.fullmatch('PPSA[0-9]{5}', title)
-            or not re.fullmatch(r'sdimg_(?:SAVEDATASARC[0-9]+|sce_sdmemory)', name)):
+            or not re.fullmatch(SLOT_NAME, name)):
         raise ValueError('invalid cache scope')
     return cache_scope(console, 'slot-cache', account_key(owner), title, name)
 

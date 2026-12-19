@@ -16,6 +16,12 @@ import os
 from pathlib import Path
 
 IMAGE_PREFIX = 'sdimg_'
+# A save image of the game's, as the PS5 names it: sdimg_<the save's name>. The first real download (19 Dec 2026,
+# PPSA23226, system software 14.42) held sdimg_ArchiveSaveFile1, sdimg_ShareArchiveSaveFile and
+# sdimg_UserSettingSaveGame, each 21,299,200 bytes, and the PS5's own backup copy of each (sdimg_sce_bu_<name>), which
+# are left out: they aren't saves of their own.
+SLOT_NAME = r'sdimg_(?!sce_bu_)[A-Za-z0-9_]+'
+GAME_SAVE = 'sdimg_ArchiveSaveFile'     # the game's own progress saves (ArchiveSaveFile<n>); the others: shared, settings
 INNER_HINT = 'ue4savegame.dpx.sav'      # the inner file name we expect (unverified), shown as found / not found
 HEAD = 16                               # bytes of each file's start shown in the report (hex)
 SAMPLE = 64 * 1024                      # bytes read to judge a file (classify)
@@ -38,6 +44,16 @@ RANDOM_BITS = 7.5                       # bits of entropy per byte at or above w
 def slot_label(image_name):
     """The save's name from its image's: 'sdimg_ArchiveSaveFile2' -> 'ArchiveSaveFile2'."""
     return image_name[len(IMAGE_PREFIX):] if image_name.startswith(IMAGE_PREFIX) else image_name
+
+
+def page_order(names):
+    """Save image names in the order the page lists them and decrypts them: the game's progress saves first
+    (ArchiveSaveFile<n>, highest number first), then the others by name. The first is decrypted right after a download."""
+    def key(n):
+        if n.startswith(GAME_SAVE) and n[len(GAME_SAVE):].isdigit():
+            return (0, -int(n[len(GAME_SAVE):]), n)
+        return (1, 0, n)
+    return sorted(names, key=key)
 
 
 def entropy(data):

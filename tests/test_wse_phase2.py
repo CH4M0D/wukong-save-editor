@@ -307,6 +307,55 @@ class EngineIsWukong(unittest.TestCase):
         self.assertEqual(app.inner_name('sdimg_ArchiveSaveFile2'), 'ArchiveSaveFile2')
 
 
+REAL_IMAGES = ('sdimg_ArchiveSaveFile1', 'sdimg_ShareArchiveSaveFile', 'sdimg_UserSettingSaveGame',
+               'sdimg_sce_bu_ArchiveSaveFile1', 'sdimg_sce_bu_ShareArchiveSaveFile', 'sdimg_sce_bu_UserSettingSaveGame')
+
+
+class RealDownloadNames(unittest.TestCase):
+    """The first real download (19 Dec 2026, PPSA23226, 14.42): six 21,299,200-byte images, three of them the PS5's own
+    backup copies (sdimg_sce_bu_...). It stopped at 'invalid cache scope' (slotreuse.scope knew GTA VI's names only)."""
+
+    def test_backup_copies_are_not_saves(self):
+        self.assertEqual([n for n in REAL_IMAGES if app.SLOT_RE.fullmatch(n)], list(REAL_IMAGES[:3]))
+
+    def test_game_save_first(self):
+        self.assertEqual(app.page_order(list(REAL_IMAGES[:3])),
+                         ['sdimg_ArchiveSaveFile1', 'sdimg_ShareArchiveSaveFile', 'sdimg_UserSettingSaveGame'])
+        self.assertEqual(wukongsave.page_order(['sdimg_ArchiveSaveFile2', 'sdimg_Zed', 'sdimg_ArchiveSaveFile10']),
+                         ['sdimg_ArchiveSaveFile10', 'sdimg_ArchiveSaveFile2', 'sdimg_Zed'])
+
+    def test_cache_scope(self):
+        import slotreuse
+        for name in REAL_IMAGES[:3]:
+            self.assertTrue(str(slotreuse.scope(Path('C:/cache'), '1a2b3c4d', 'PPSA23226', name)).endswith(name))
+        for name in ('sdimg_sce_bu_ArchiveSaveFile1', 'sdimg_../x', 'ArchiveSaveFile1'):
+            with self.assertRaises(ValueError):
+                slotreuse.scope(Path('C:/cache'), '1a2b3c4d', 'PPSA23226', name)
+
+    def test_decrypt_first_on_the_real_names(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            sess = Path(tmp) / 'sessions' / '20261219-232917'
+            img_dir = sess / 'lib' / 'Saves' / '1a2b3c4d' / 'PPSA23226'
+            img_dir.mkdir(parents=True)
+            for n in REAL_IMAGES:
+                (img_dir / n).write_bytes(bytes(8) + wukongsave.PFS_MAGIC + bytes(65536 - 12))
+            asked = []
+
+            def fake_decrypt(sess_, f, cache, progress=True, report=None):
+                asked.append(f.name)
+                dec = save_folder(sess_ / 'dec' / f.name, {'ArchiveSaveFile.sav': random_bytes(4096)})
+                return app.read_slot(f.name, dec)
+            imgs = sorted(img_dir.iterdir())
+            with patch.object(app, 'decrypt_now', fake_decrypt), patch.object(app, 'stage', lambda *a, **k: None):
+                order, ready, skipped, reused = app._decrypt_first(sess, imgs, '1a2b3c4d', 'PPSA23226', Path(tmp) / 'console')
+        self.assertEqual(order, ['sdimg_ArchiveSaveFile1', 'sdimg_ShareArchiveSaveFile', 'sdimg_UserSettingSaveGame'])
+        self.assertEqual(asked, ['sdimg_ArchiveSaveFile1'])       # one GarlicSaves job: the game's save
+        self.assertEqual(list(ready), ['sdimg_ArchiveSaveFile1'])
+        self.assertEqual((skipped, reused), ([], 0))
+        slots = list(ready.values()) + [app.waiting_slot(n) for n in order if n not in ready]
+        self.assertEqual(app.prefetch_choice(slots), 'sdimg_ShareArchiveSaveFile')     # and one in the background
+
+
 class NothingSentToPs5(unittest.TestCase):
     def test_switch_is_off(self):
         self.assertFalse(brand.SEND_TO_PS5)
