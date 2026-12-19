@@ -6033,7 +6033,8 @@ def wukong_report():
     private = [user.get('id'), user.get('name')] + [u.get(k) for u in STATE.get('users') or [] for k in ('id', 'name')]
     return wukongsave.report({'name': brand.APP_NAME, 'version': brand.VERSION, 'upstream': VERSION}, brand.GAME, title,
                              title in getattr(gtatitles, 'CONFIRMED', ()), firmware, images, slots, skipped,
-                             [scrub(x) for x in log_lines], private=[p for p in private if p])
+                             [scrub(x.get('m', '') if isinstance(x, dict) else x) for x in log_lines],
+                             private=[p for p in private if p])
 
 
 def job_download(reuse=False):

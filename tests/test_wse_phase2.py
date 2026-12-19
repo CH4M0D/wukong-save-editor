@@ -265,7 +265,8 @@ class Report(unittest.TestCase):
             state = {'session': str(sess), 'slots': [slot], 'skipped': [], 'title': 'PPSA23226',
                      'user': {'id': '1a2b3c4d', 'name': 'Player'}, 'users': [{'id': '1a2b3c4d', 'name': 'Player'}],
                      'console': {'host': '192.0.2.10', 'hostId': 'AABBCCDDEEFF', 'firmware': '14400005', 'name': 'PS5'}}
-            with patch.dict(app.STATE, state):
+            job_log = [{'t': 1797000000.0, 'm': 'Saves/1a2b3c4d/PPSA23226 for Player'}, 'a plain line']
+            with patch.dict(app.STATE, state), patch.dict(app.JOB, {'log': job_log}):
                 code, _, body = request('GET', '/api/wukong/report')
                 self.assertEqual(code, 200)
                 got = json.loads(body)
@@ -273,6 +274,7 @@ class Report(unittest.TestCase):
                 self.assertEqual(got['images'][0]['name'], 'sdimg_ArchiveSaveFile0')
                 self.assertTrue(got['images'][0]['pfsMagic'])
                 self.assertEqual(got['slots'][0]['main'], 'ue4savegame.dpx.sav')
+                self.assertEqual(got['log'], ['Saves/<account>/PPSA23226 for <account>', 'a plain line'])   # {t, m} entries
                 for secret in ('1a2b3c4d', 'Player', '192.0.2.10', 'AABBCCDDEEFF', tmp):
                     self.assertNotIn(secret, body.decode('utf-8'))
                 code, head, body = request('GET', '/api/wukong/export?file=sdimg_ArchiveSaveFile0')

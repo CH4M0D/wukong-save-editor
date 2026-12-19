@@ -203,7 +203,14 @@
       show('job-error', false);
     }
     show('btn-cancel', running);
-    text('job-log', (job.log || []).join('\n'));
+    text('job-log', (job.log || []).map(logLine).join('\n'));
+  }
+
+  // a job log entry: {t: Unix time, m: the line} (engine/app.py log())
+  function logLine(e) {
+    if (!e || typeof e !== 'object') return String(e);
+    const d = new Date((e.t || 0) * 1000);
+    return (isNaN(d) || !e.t ? '' : d.toLocaleTimeString() + '  ') + (e.m == null ? '' : e.m);
   }
 
   function slotStatus(s) {
