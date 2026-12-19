@@ -25,8 +25,12 @@ import app          # noqa: E402
 import poolrouting  # noqa: E402
 import velocity     # noqa: E402
 import encsave      # noqa: E402
+import brand  # noqa: E402  (Wukong Save Editor switches)
 
 VSVC = velocity.VelocityCrypt.SERVICE
+# Wukong Save Editor: Velocity is off by default (brand.VELOCITY_FAILOVER), so app.VELOCITY_CRYPT is None at import.
+# The tests of upstream's mechanism turn it on and give the app the member upstream builds at import.
+VELOCITY_ON = app._VelocityChainMember(velocity.from_env(version=app.VERSION))
 
 
 class Recorder:
@@ -51,6 +55,8 @@ class Recorder:
         return out_path
 
 
+@patch('brand.VELOCITY_FAILOVER', True)   # Wukong Save Editor: off by default; the mechanism stays tested
+@patch.object(app, 'VELOCITY_CRYPT', VELOCITY_ON)
 class DefaultOn(unittest.TestCase):
     def test_failover_on_by_default(self):
         self.assertTrue(velocity.failover_on({}))                       # no env: on
@@ -143,6 +149,8 @@ class PriorityGuard(unittest.TestCase):
             chain.encrypt('ws.zip', '0123456789abcdef', 'out')
         self.assertEqual((velo.calls, backup.calls), ([], ['encrypt']))  # priority went past Velocity to the backup
 
+    @patch('brand.VELOCITY_FAILOVER', True)
+    @patch.object(app, 'VELOCITY_CRYPT', VELOCITY_ON)
     def test_priority_only_chain_offers_no_fallback(self):
         # the realistic source build: the chain is Velocity alone. A Priority (or unknown) account then has no fallback
         # at all, so garlic.FailoverGarlic keeps the job on GarlicSaves (allowed=any_allowed is False).

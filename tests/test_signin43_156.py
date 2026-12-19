@@ -140,7 +140,7 @@ class CurlArgs(unittest.TestCase):
             g = garlic.Garlic('https://127.0.0.1:9')
             g.user_agent = garlic.user_agent('1.56.0')
             for cmd in self.commands(g):
-                self.assertEqual(cmd[cmd.index('-A') + 1], 'SaveGarage/1.56.0 (+https://github.com/NotHGM/save-garage)')
+                self.assertEqual(cmd[cmd.index('-A') + 1], 'WukongSaveEditor/1.56.0')
                 self.assert_clean(cmd)
 
 

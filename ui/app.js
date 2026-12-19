@@ -2280,7 +2280,8 @@
     // 1.60.0 (uilag-160): each poll writes only what changed. The same text or attribute written again every second
     // was a change to the page each time (the translation and the calmer-screens observers ran, and the next drawing
     // measured the whole page again), on every step, for as long as Save Garage was open
-    setText($('#version'), st.version ? 'Version ' + st.version : '');
+    // Wukong Save Editor: our own version, then the Save Garage version it is based on
+    setText($('#version'), st.app?.version ? `Version ${st.app.version} (based on Save Garage ${st.version})` : st.version ? 'Version ' + st.version : '');
     setHidden($('#quit'), !st.canQuit);
     renderUpdate();
   }
@@ -2406,7 +2407,10 @@
   sunWatch.observe(routeEl);
 
   // the step's art in the masthead: the next shot fades in over the last one once it has loaded
+  // Wukong Save Editor: GTA VI artwork is Rockstar's and isn't shown in this app (CLAUDE.md); the files go in Phase 1b
+  const NO_GTA_ART = true;
   function mastArt(step) {
+    if (NO_GTA_ART) return;                      // Wukong Save Editor: no GTA VI artwork in the masthead
     const a = MAST_ART[step] || MAST_ART.edit, imgs = $$('.mast-img'), on = imgs.find(i => i.classList.contains('is-on'));
     if (on && on.dataset.step === step) { for (const i of imgs) if (i !== on && i.dataset.step !== '') i.dataset.step = ''; return; }   // a shot still loading is dropped
     const next = imgs.find(i => i !== on) || imgs[0];
@@ -29508,7 +29512,8 @@
     ['Vix (The Chud)', '', 'the idea of making the Body sliders easy to find: their own section in Edit, with Paste a body code at the top.']];
   const outLink = (href, text) => `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(text)}</a>`;
   function viewCredits() {
-    const pics = (kind, rows) => `<ul class="credit-list">${(rows || []).map(([name, file, page, by, pd]) => `<li><img src="art/${kind}/${esc(file)}" alt="" width="${kind === 'weapons' ? '192" height="96' : '320" height="180'}" loading="lazy" decoding="async">
+    // Wukong Save Editor: the credits stay, without the GTA VI pictures themselves (NO_GTA_ART)
+    const pics = (kind, rows) => `<ul class="credit-list">${(rows || []).map(([name, file, page, by, pd]) => `<li>${NO_GTA_ART ? '' : `<img src="art/${kind}/${esc(file)}" alt="" width="${kind === 'weapons' ? '192" height="96' : '320" height="180'}" loading="lazy" decoding="async">`}
       <a href="${esc(page)}" target="_blank" rel="noopener noreferrer" data-no-i18n>${esc(name)}</a><span class="by"><span data-no-i18n>${esc(by)}</span>${pd ? ', <em>public domain</em>' : ''}</span></li>`).join('')}</ul>`;
     const made = MADE.map(([name, repo, by, what, licence]) => `<li>
             <h3><a href="${esc(repo)}" target="_blank" rel="noopener noreferrer"><span data-no-i18n>${esc(name)}</span>${ic('external', 1)}</a></h3>
@@ -29518,8 +29523,10 @@
     const people = PEOPLE.map(([name, where, what]) => `<li><b data-no-i18n>${esc(name)}</b>${where ? ` <span>${where}</span>` : ''}<span class="what">${what}</span></li>`).join('');
     return `
       <section class="title-card"><h1>Credits</h1>
-        <p>Save Garage builds on the work of the projects and people below.</p>
-        <p class="note">Come say hello in the Save Garage community: <a href="${esc(dcInvite())}" data-sg-discord target="_blank" rel="noopener noreferrer">${esc('Join our Discord')}</a></p></section>
+        <p class="attribution" data-no-i18n>Based on Save Garage by NotHGM (${outLink('https://github.com/NotHGM/save-garage', 'https://github.com/NotHGM/save-garage')})</p>
+        <p class="unofficial">Wukong Save Editor is a modified, unofficial version of Save Garage. It is not made or supported by NotHGM. Please don’t ask the Save Garage team for help with it.</p>
+        <p class="note">${outLink('https://savegarage.dev/support', 'Support Save Garage')}</p>
+        <p>Save Garage, and so Wukong Save Editor, builds on the work of the projects and people below.</p></section>
       <div class="credits">
         <section aria-labelledby="cr-code"><h2 id="cr-code">Built on</h2>
           <ul class="made">${made}</ul></section>
@@ -29528,7 +29535,8 @@
         <section aria-labelledby="cr-art"><h2 id="cr-art">GTA VI artwork</h2><p>From Rockstar Games’ GTA VI website, resized.</p>
           <ul class="src-links" data-no-i18n><li>${outLink('https://www.rockstargames.com/VI/media/artwork-wallpapers', 'rockstargames.com/VI/media/artwork-wallpapers')}</li>
             <li>${outLink('https://www.rockstargames.com/VI/media/screenshots', 'rockstargames.com/VI/media/screenshots')}</li></ul>
-          <ul class="thumbs">${CREDIT_ART.map(f => `<li><img${f.includes('portrait') ? ' class="tall"' : ''} src="art/${f}" alt="" width="${f.includes('portrait') ? '900" height="1200' : '1600" height="900'}" loading="lazy" decoding="async"></li>`).join('')}</ul>
+          ${NO_GTA_ART ? '<p>These pictures are no longer shown in Wukong Save Editor. Some are still inside the old GTA VI screens, which will be removed.</p>' : ''}
+          <ul class="thumbs"${NO_GTA_ART ? ' hidden' : ''}>${NO_GTA_ART ? '' : CREDIT_ART.map(f => `<li><img${f.includes('portrait') ? ' class="tall"' : ''} src="art/${f}" alt="" width="${f.includes('portrait') ? '900" height="1200' : '1600" height="900'}" loading="lazy" decoding="async"></li>`).join('')}</ul>
           <p class="note">GTA VI artwork © Rockstar Games. Save Garage is a fan-made tool, not made, approved or endorsed by Rockstar Games or Take-Two Interactive.</p></section>
         <section aria-labelledby="cr-pics"><h2 id="cr-pics">Weapons and vehicles</h2>
           <p>Pictures from GTA Wiki (gta.wiki), resized. They show GTA VI and are used as fair use: the wiki’s CC BY-NC-SA 3.0 licence covers its text, not these pictures. Each one links to its file page on the wiki and names who uploaded it.</p>
@@ -32174,6 +32182,8 @@
     if (a === 'cancel') { act('/api/cancel'); return; }
     if (a === 'line-skip') { act('/api/line/skip'); return; }    // leave the Save Garage line: a fallback does the job
     if (a === 'update-check') {                 // checks now, and the prompt shows what it finds
+      // Wukong Save Editor: the updater is off (state.update is null), so there is nothing to check or install
+      if (S.state && S.state.update === null) { toast('Automatic updates are off in Wukong Save Editor. New versions will be on its own GitHub page.'); return; }
       if (!updDlg) openUpdate(false, b);
       S.updErr = null;
       api('/api/update/check', {}).then(u => { if (S.state) { S.state.update = u; renderUpdate(); } }).catch(e => { S.updErr = e.code || 'internal'; updRender(); });

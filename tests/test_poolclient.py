@@ -21,6 +21,8 @@ import garlic
 import installtoken
 import poolrouting
 import relayworker
+from unittest.mock import patch
+import brand  # noqa: E402  (Wukong Save Editor switches)
 
 SHARED = 'a' * 64                 # the shared release token (relay.token)
 OTHER = 'c' * 64                  # a different release token (a rotation)
@@ -282,6 +284,7 @@ class FakeCrypt:
         return self.out
 
 
+@patch('brand.SG_HOSTED_SERVICES', True)   # Wukong Save Editor: off by default; the mechanism stays tested
 class Consent(unittest.TestCase):
     def test_keys_reach_the_pool_only_with_keys_consent(self):
         allow = {'on': False}
@@ -325,6 +328,7 @@ class Consent(unittest.TestCase):
             self.assertFalse(app.pool_crypt_allowed())
 
 
+@patch('brand.SG_HOSTED_SERVICES', True)
 class DeleteStepGate(unittest.TestCase):
     """IH1: the Send-back "safe to delete your PS5 save" gate (key_service_check -> key_fallback_ready) must NOT promise
     keys on pool keys-consent alone. The pool is best-effort and fails safe to GarlicSaves, and PoolWorker.available()

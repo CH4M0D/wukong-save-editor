@@ -195,7 +195,7 @@ class CacheAndBackoff(unittest.TestCase):
             out = garlicstats.Stats(g).get()
         self.assertEqual(out['workers'], 21)
         cmd = seen['cmd']
-        self.assertEqual(cmd[cmd.index('-A') + 1], 'SaveGarage/1.59.0 (+https://github.com/NotHGM/save-garage)')
+        self.assertEqual(cmd[cmd.index('-A') + 1], 'WukongSaveEditor/1.59.0')
         self.assertEqual(cmd[cmd.index('-m') + 1], '5')
         self.assertEqual(cmd[-1], 'https://garlic.invalid/api/v1/stats')
         self.assertNotIn(b'X-Worker-Key', seen['input'])

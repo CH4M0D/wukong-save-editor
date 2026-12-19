@@ -17,6 +17,7 @@ sys.path.insert(0, str(ROOT / 'engine'))
 
 import bootstrap
 import updater
+import brand  # noqa: E402  (Wukong Save Editor switches)
 
 CURRENT, NEXT = '1.48.0', '1.49.0'
 ASSET = updater.ASSETS['linux'].format(v=NEXT)
@@ -336,6 +337,7 @@ class Bootstrap(unittest.TestCase):
         self.assertEqual(self.run_boot({'skipVersion': NEXT, 'autoUpdate': False}, chosen=NEXT), ([NEXT], True))
 
 
+@mock.patch('brand.UPDATES_ENABLED', True)   # Wukong Save Editor: off by default; the mechanism stays tested
 class Endpoints(unittest.TestCase):
     """POST /api/update/install, /api/update/settings {"skip"}, GET /api/update/notes."""
 

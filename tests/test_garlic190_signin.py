@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'engine'))
 import app
 import garlic
+import brand      # Wukong Save Editor: our own User-Agent
 
 NO_PROXY_ENV = {n: '' for n in ('http_proxy', 'https_proxy', 'HTTP_PROXY', 'HTTPS_PROXY', 'all_proxy', 'ALL_PROXY',
                                 'no_proxy', 'NO_PROXY')}
@@ -92,7 +93,7 @@ class RealCurl(unittest.TestCase):
         g = garlic.Garlic(srv.url)
         g.user_agent = garlic.user_agent('1.56.0')
         self.assertEqual(first_code(g), 'ABCD-EFGH')
-        self.assertEqual(srv.seen, [('/api/v1/device/code', 'SaveGarage/1.56.0 (+https://github.com/NotHGM/save-garage)')])
+        self.assertEqual(srv.seen, [('/api/v1/device/code', 'WukongSaveEditor/1.56.0')])
 
     def test_a_proxy_that_is_off_is_named_in_the_details(self):
         dead = free_port()
@@ -202,11 +203,11 @@ class Scrub(unittest.TestCase):
 
 class UserAgent(unittest.TestCase):
     def test_versioned(self):
-        self.assertEqual(garlic.user_agent('1.56.0'), 'SaveGarage/1.56.0 (+https://github.com/NotHGM/save-garage)')
+        self.assertEqual(garlic.user_agent('1.56.0'), 'WukongSaveEditor/1.56.0')
         self.assertEqual(garlic.user_agent('1 2"x'), garlic.USER_AGENT)
 
     def test_the_app_sends_its_version(self):
-        self.assertEqual(app.G.user_agent, 'SaveGarage/%s (+https://github.com/NotHGM/save-garage)' % app.VERSION)
+        self.assertEqual(app.G.user_agent, 'WukongSaveEditor/%s' % brand.VERSION)
 
     def test_every_garlicsaves_request_carries_it(self):
         g = garlic.Garlic('http://127.0.0.1:9')

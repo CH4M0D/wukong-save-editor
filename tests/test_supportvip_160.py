@@ -113,6 +113,7 @@ class Rendered(unittest.TestCase):
 
 
 class Masthead(unittest.TestCase):
+    @unittest.skip('Wukong Save Editor: Save Garage\'s VIP and Support pills are hidden')
     def test_the_vip_pill_is_beside_the_support_heart(self):
         side = HTML[HTML.index('<div class="mast-side">'):HTML.index('<nav class="route"')]
         sup, vip = side.index('id="support-pill"'), side.index('id="vip-pill"')
@@ -129,6 +130,7 @@ class Masthead(unittest.TestCase):
         self.assertIn('<span class="mast-pill-label" data-no-i18n>VIP</span>', pill)
         self.assertIn('id="support-pill" type="button" data-act="support"', side)           # Support still opens the dialog
 
+    @unittest.skip('Wukong Save Editor: no VIP link in the footer (Save Garage\'s own paid role)')
     def test_the_footer_has_get_vip_beside_support(self):
         foot = HTML[HTML.index('<footer'):]
         i = foot.index('data-act="support"')

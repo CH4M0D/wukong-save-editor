@@ -124,15 +124,17 @@ def notes_url(version):
 
 # ---------------------------------------------------------------- where things are
 def data_dir(root, desktop, platform=None):
-    """Save Garage's data folder, as engine/app.py works it out."""
+    """The app's data folder, as engine/app.py works it out (Wukong Save Editor: brand.DATA_DIR_NAME, never Save
+    Garage's own folder, so this never reads or installs an update Save Garage staged)."""
+    import brand
     platform = platform or PLATFORM
     if not desktop:
         return Path(root) / 'data'
     if platform == 'macos':
-        return Path.home() / 'Library' / 'Application Support' / 'SaveGarage'
+        return Path.home() / 'Library' / 'Application Support' / brand.DATA_DIR_NAME
     if platform == 'windows':
-        return Path(os.environ.get('LOCALAPPDATA', str(Path.home()))) / 'SaveGarage'
-    return Path(os.environ.get('XDG_DATA_HOME') or Path.home() / '.local' / 'share') / 'SaveGarage'
+        return Path(os.environ.get('LOCALAPPDATA', str(Path.home()))) / brand.DATA_DIR_NAME
+    return Path(os.environ.get('XDG_DATA_HOME') or Path.home() / '.local' / 'share') / brand.DATA_DIR_NAME
 
 
 def in_git(path):

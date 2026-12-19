@@ -26,6 +26,7 @@ import relayworker  # noqa: E402
 from fake_helper import HELLO, Helper, closed_port  # noqa: E402
 from test_backup_service import post  # noqa: E402
 from test_key_backup import LOCAL, REMOTE, FakeRelayKeys, ask, slow_garlic  # noqa: E402
+import brand  # noqa: E402  (Wukong Save Editor switches)
 
 TOKEN = 'ab' * 32
 OWN = b'O' * 40
@@ -179,6 +180,7 @@ class TestConnection(AppCase):
         self.assertTrue(app.own_state()['last']['ok'])
 
 
+@patch('brand.SG_HOSTED_SERVICES', True)   # Wukong Save Editor: off by default; the mechanism stays tested
 class Settings(AppCase):
     def test_saved_to_config_json_and_used_at_once(self):
         self.official()
@@ -233,6 +235,7 @@ class Settings(AppCase):
         self.assertIsInstance(r.local, relayworker.RelayWorker)
 
 
+@patch('brand.SG_HOSTED_SERVICES', True)
 class Order(AppCase):
     """Who is asked, in order: the user's worker ("first"), GarlicSaves, then Save Garage's relay (backup switch on).
     With "busy" the worker takes the relay's place, as before 1.56.0; with none, nothing changes."""
@@ -528,6 +531,7 @@ class WithoutSignIn(AppCase):
             self.assertTrue(app.backend_reachable())
 
 
+@patch('brand.SG_HOSTED_SERVICES', True)
 class KeyService(AppCase):
     """The key-service check before the delete step (garlicload-156) counts the user's worker as a key service."""
 
