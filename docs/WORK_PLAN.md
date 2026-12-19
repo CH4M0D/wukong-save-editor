@@ -15,12 +15,12 @@ Status key: `[ ]` to do · `[x]` done · `[?]` blocked or waiting on the user
   easy. GTA artwork is still deleted (licence). Deleting the GTA code is a later decision, once the app works for Wukong.
 
 ## Phase 0 — Setup (user)
-- [?] Connect GitHub to Claude (user will be prompted when it's needed, before the first push/PR).
-- [?] Fork https://github.com/NotHGM/save-garage under the app's name. For now `d:\BMW` is a local clone of upstream
-      (remote `upstream`, commit 83b428f); add the fork as `origin` before the first PR.
+- [x] Connect GitHub (gh CLI signed in as CH4M0D, 19 Dec 2026).
+- [x] Private repo https://github.com/CH4M0D/wukong-save-editor (a new private repo, not a GitHub fork: forks of public
+      repos can't be private). Remotes: `origin` = ours, `upstream` = NotHGM/save-garage. `main` = upstream 83b428f.
 - [x] Choose the app name and replace the placeholder in `CLAUDE.md` and this file.
 - [x] Put `CLAUDE.md` at the repo root and this file at `docs/WORK_PLAN.md`.
-- [ ] Install Python 3.10+ on the PC (only 3.7.9 found; Save Garage needs 3.10+).
+- [x] Python 3.12 installed; project venv in `.venv` (`requirements.txt` + `requirements-dev.txt`).
 - [x] PS5 firmware recorded: 14.40.
 - [ ] Do not update the PS5 firmware until send-back is confirmed (see Phase 5).
 
