@@ -128,8 +128,22 @@ User test steps (in the PR description)
 3. Report: title ID found, number of images, decrypt result, file names inside, any error codes.
 
 Done when
-- [ ] The user's real Wukong save downloads and decrypts on firmware 14.40.
-- [ ] We know the inner file names and sizes. Nothing was sent to the PS5.
+- [x] The user's real Wukong save downloads and decrypts (19 Dec 2026). Data Transfer forced the PS5 to update from
+      14.40 to 14.42 first; download works on 14.42 (6 files, ~9 min, over a phone hotspot).
+- [x] We know the inner file names and sizes. Nothing was sent to the PS5.
+
+Findings (the user's report, 19 Dec 2026)
+- Title ID `PPSA23226`. Six images of 21,299,200 bytes: `sdimg_ArchiveSaveFile1` (the game's progress save),
+  `sdimg_ShareArchiveSaveFile`, `sdimg_UserSettingSaveGame`, and the PS5's backup copy of each (`sdimg_sce_bu_…`).
+- A decrypted save holds `ue4savegame.dpx.sav`, `chives.json` (GarlicSaves' metadata, text), `sce_sys/keystone`
+  and `sce_sys/param.sfo`. ArchiveSaveFile1's `ue4savegame.dpx.sav` is 1,764,532 bytes; ShareArchiveSaveFile's is
+  104 bytes.
+- `ue4savegame.dpx.sav` is **not** a plain GVAS file. It starts like a protobuf message: `0a 9e 01` (field 1, 158
+  bytes) holding `0a 20` + a 32-character hex ID; ShareArchiveSaveFile's holds a 36-character UUID. The rest of
+  ArchiveSaveFile1's file is near-random (7.6 bits/byte in the first 64 KiB): compressed or encrypted. Phase 3 starts
+  there.
+- Bugs found and fixed on the way: the slot cache only took GTA VI save names ('invalid cache scope'); the PS5's
+  `sce_bu_` copies were listed as saves.
 
 Stop here if GarlicSaves refuses Wukong saves; report back before any other work.
 
@@ -139,7 +153,8 @@ Stop here if GarlicSaves refuses Wukong saves; report back before any other work
 Branch: `phase-3-format` (notes + a read-only parser)
 
 Tasks
-- [ ] Check for a game-level layer on the inner file first:
+- [ ] Check for a game-level layer on the inner file first (Phase 2 found a protobuf-like header, then high-entropy
+      data; see Phase 2's findings):
       - Does it start with the Unreal save magic `GVAS`? If yes, it's a plain UE save.
       - If not: check for compression headers (zlib `78 9C`/`78 DA`, Oodle, LZ4), high entropy (encryption),
         or a header/footer with a size or checksum. Document what wraps it.
