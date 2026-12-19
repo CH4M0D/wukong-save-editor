@@ -23,6 +23,8 @@ import pagecheck
 import assetgrant
 import keepawake
 import brand                                # Wukong Save Editor: name, data folder, which upstream services are on
+gtatitles = brand.titles_module()           # Wukong Save Editor: the game's title IDs (wukongtitles), same interface
+import wukongsave                           # Wukong Save Editor: the save's files, read-only (Phase 2)
 
 MAX_RECOVERY = 32 * 1024 * 1024
 # secapp-160: the largest request body taken at all (the biggest upload is encsave.MAX_UPLOAD, 192 MiB), and the largest
@@ -36,6 +38,9 @@ FROZEN = getattr(sys, 'frozen', False)
 DESKTOP = FROZEN or os.environ.get('SAVEGARAGE_DESKTOP') == '1'
 ROOT = Path(getattr(sys, '_MEIPASS', None) or Path(__file__).resolve().parent.parent)
 VENDOR, UI = ROOT / 'vendor', ROOT / 'ui'
+# Wukong Save Editor: the page served, ui-lite; None in the GTA VI build (WSE_TEST_GAME=gta), which serves UI as upstream does.
+# UI stays upstream's folder (its data files, the map and outfit art, are read from there); the page is (PAGE or UI).
+PAGE = ROOT / brand.UI_DIR if brand.UI_DIR != 'ui' else None
 MAC = sys.platform == 'darwin'
 # A packaged build runs from a read-only folder, so runtime data goes to the user's folder.
 if MAC:
@@ -133,7 +138,7 @@ MAP_ART_DIR = Path(os.environ['SAVEGARAGE_MAP_ART_DIR']).resolve() if os.environ
 MAP_ART_TYPES = {'.json': 'application/json', '.glb': 'model/gltf-binary', '.webp': 'image/webp', '.jpg': 'image/jpeg',
                  '.jpeg': 'image/jpeg', '.png': 'image/png', '.bin': 'application/octet-stream', '.gz': 'application/octet-stream'}
 
-GTA_TITLES = list(gtatitles.KNOWN)      # GTA VI title IDs (regions); PPSA29660: GarlicSaves treats it as GTA VI too
+GTA_TITLES = list(gtatitles.KNOWN)      # the game's title IDs (Wukong in this fork: brand.titles_module())
 # the World tab's edits: world.py (time, health, armour), player.py (each character and the relationship), levels.py
 # (strength, cardio and focus), growth.py (the four capacity bars), fog.py (the map), and teleport.py (where the player
 # loads in, the Teleport tab) while savedit.TELEPORT is on (held back from 1.49.0, on in 1.50.0); 1.55.0: radio.py (story-gated
@@ -3518,6 +3523,8 @@ class DamagedCopy(Exception):
 
 
 def inner_name(name):
+    if brand.GAME == 'wukong':                  # Wukong Save Editor: the inner file isn't known before the decrypt
+        return wukongsave.slot_label(name)
     return 'memory.dat' if name == 'sdimg_sce_sdmemory' else name.replace('sdimg_SAVEDATA', '')
 
 
@@ -3532,6 +3539,8 @@ def empty_copy(name, top):
     service both hand such a file back as it is, so asking them again can't help: its first EMPTY_HEAD bytes are zero
     and chives.dat (the file as the game wrote it, when the service keeps it) holds no ASAV either. A damaged copy
     (issue #11: a save file starting with ASAV, chives.dat missing) never looks like this."""
+    if brand.GAME == 'wukong':                  # Wukong Save Editor: the game's own files are all zeros
+        return wukongsave.empty_copy(top)
     f = top / inner_name(name)
     if not f.is_file() or not (top / 'sce_sys' / 'param.sfo').is_file():
         return False
@@ -3578,6 +3587,8 @@ def copy_problem(name, top):
     the same image decrypted fine before and after. A good copy of an empty slot (empty_copy()) isn't damaged: None, and
     the caller leaves it out as 'empty' instead of asking for it again (1.53.0). damaged() is this and whether the folder
     is whole; a decrypt's own check of the copy it just made (load_slot) is this alone."""
+    if brand.GAME == 'wukong':                  # Wukong Save Editor: any layout with param.sfo and a save file (wukongsave)
+        return wukongsave.copy_problem(top)
     f = top / inner_name(name)
     if not f.is_file():
         return 'no %s in it' % inner_name(name)
@@ -3896,11 +3907,18 @@ def entry_row(meta, new_id, target, title, total):
 
 # sce_sdmemory is the game's autosave (what Continue loads); its memory.dat has the same format as manual saves
 SLOT_RE = re.compile(r'sdimg_(SAVEDATASARC\d+|sce_sdmemory)')
+if brand.GAME == 'wukong':                      # Wukong Save Editor: every save image is a save (names not known yet)
+    SLOT_RE = re.compile(r'sdimg_[A-Za-z0-9_]+')
 
 
 def read_slot(name, top, standalone=False):
     """Read a save slot's balances from its decrypted folder, and when the PS5 last wrote it (savedAt, from its param.sfo:
     savetimes.py; None for a file on its own, which has none)."""
+    if brand.GAME == 'wukong':                  # Wukong Save Editor: read-only listing of the save's files (wukongsave)
+        sfo = {} if standalone else sfo_fields(top / 'sce_sys' / 'param.sfo')
+        slot = wukongsave.read_slot(name, top, sfo)
+        slot['savedAt'] = savetimes.from_params(sfo.get('PARAMS'))
+        return slot
     inner = inner_name(name)
     f = top / inner
     if not f.is_file():
@@ -5996,6 +6014,28 @@ def keep_originals(sess, imgs):
         raise
 
 
+def wukong_report():
+    """GET /api/wukong/report (Wukong Save Editor, Phase 2): the open download's title ID, its images, and every save's
+    files as decrypted, for the user to send back. No account ID, user name, console address or local path."""
+    with LOCK:
+        sess = STATE.get('session'); user = STATE.get('user') or {}; title = STATE.get('title')
+        slots = json.loads(json.dumps(STATE.get('slots') or [], default=str))
+        skipped = list(STATE.get('skipped') or [])
+        log_lines = list(JOB.get('log') or [])
+        firmware = (STATE.get('console') or {}).get('firmware')
+    images = []
+    if sess and user.get('id') and title:
+        folder = Path(sess) / 'lib' / 'Saves' / user['id'] / title
+        try:
+            images = [wukongsave.image_entry(f, encsave.MAX_IMAGE) for f in transfer_files(folder)] if folder.is_dir() else []
+        except OSError:
+            images = []
+    private = [user.get('id'), user.get('name')] + [u.get(k) for u in STATE.get('users') or [] for k in ('id', 'name')]
+    return wukongsave.report({'name': brand.APP_NAME, 'version': brand.VERSION, 'upstream': VERSION}, brand.GAME, title,
+                             title in getattr(gtatitles, 'CONFIRMED', ()), firmware, images, slots, skipped,
+                             [scrub(x) for x in log_lines], private=[p for p in private if p])
+
+
 def job_download(reuse=False):
     c = STATE['console']
     if not STATE['paired']:
@@ -6068,6 +6108,10 @@ def job_download(reuse=False):
     if r['nosave'] or not entries:
         raise Fail('no_gta_save')
     e = chosen_entry(entries, chosen, r.get('chosenTitle')); owner = e['owner']
+    if brand.GAME == 'wukong':                  # Phase 2: which title ID the console really uses (PPSA26286 unverified)
+        log('%s save found under title ID %s%s' % (brand.GAME_NAME, e['title'],
+                                                  '' if e['title'] in getattr(gtatitles, 'CONFIRMED', ()) else
+                                                  ' (not a confirmed Wukong title ID yet: please report it)'))
     uname = next((u['name'] for u in users if u['id'].lower() == owner.lower()), 'user')
     save_dir = lib / 'Saves' / owner / e['title']
     imgs = transfer_files(save_dir) if save_dir.is_dir() else []        # no folder: the PS5 sent no file of the save
@@ -8471,6 +8515,8 @@ def job_send_prep(target=None):
 def job_upload(target=None, ipv4=False, global_ipv6=False, overwrite=False):
     """Send the session's saves back to the PS5: to the account they came from, or, with target (another user on this PS5,
     an 8-hex user ID), as that account's saves, signed for it first (copy_to_user)."""
+    if not brand.SEND_TO_PS5:                   # Wukong Save Editor: nothing goes to the PS5 before Phase 5 (CLAUDE.md)
+        raise Fail('send_disabled')
     c = STATE['console']; sess = Path(STATE['session']); lib = sess / 'lib'; up = sess / 'upload'; up.mkdir(exist_ok=True)
     keys = key_service_state()                  # 1.56.0: no send-back while the PS5 can't get its keys
     # 1.60.0 (sendkeys-160): while Save Garage waits in GarlicSaves' queue, a reason waiting fixes is waited out right
@@ -9222,7 +9268,7 @@ def public_state(polling=False):
     # for a player who already deleted the PS5's save
     s['keptSend'] = kept_send(wait=not polling) if want_kept else None
     parts.mark('keptSend (kept_send)')
-    ui_missing = pagecheck.known(UI, say=say_log)       # blackpage-157: the page's own files not all there
+    ui_missing = pagecheck.known((PAGE or UI), say=say_log)       # blackpage-157: the page's own files not all there
     if ui_missing:
         s['uiMissing'] = ui_missing                     # the update step's first start puts the old version back (bootstrap.trial)
     parts.mark('the page\'s files (pagecheck)')
@@ -10615,6 +10661,27 @@ class H(BaseHTTPRequestHandler):
             return self._send(200, key_service_check())
         if path == '/api/firewall':                    # Windows only: the inbound rules pairing needs, the network profile, third-party firewalls (read only)
             return self._send(200, winfirewall.status(FW_PROGRAM))
+        if path == '/api/wukong/report':               # Wukong Save Editor, Phase 2: what the download held (wukong_report)
+            return self._send(200, wukong_report())
+        if path == '/api/wukong/credits':              # Wukong Save Editor: NOTICE and CREDITS.md for the page's Credits view
+            out = {}
+            for key, name in (('notice', 'NOTICE'), ('credits', 'CREDITS.md')):
+                try:
+                    out[key] = (ROOT / name).read_text('utf-8', errors='replace')
+                except OSError:
+                    out[key] = None
+            return self._send(200, out)
+        if path == '/api/wukong/export':               # Wukong Save Editor: a decrypted save's own files, as a zip
+            slot = slot_by_file((parse_qs(url.query).get('file') or [''])[0]) if STATE['session'] else None
+            if not slot or not slot.get('dir'):
+                return self._send(404, {'error': 'no_slot'})
+            try:
+                data = wukongsave.export_zip(slot['dir'], wukongsave.slot_label(slot['file']))
+            except (OSError, ValueError) as e:
+                return self._send(409, {'error': 'no_save_file', 'detail': scrub(str(e))})
+            fname = 'wukong-%s-%s.zip' % (wukongsave.slot_label(slot['file']), Path(STATE['session']).name)
+            return self._send(200, raw=data, ctype='application/zip',
+                              headers={'Content-Disposition': 'attachment; filename="%s"' % re.sub(r'[^A-Za-z0-9_.-]', '_', fname)})
         if path == '/api/update/notes':                # the latest release's notes, as plain text, for the update prompt
             return self._send(200, UPDATER.notes())
         if path == '/api/state':
@@ -10958,16 +11025,16 @@ class H(BaseHTTPRequestHandler):
             if MAP_ART_DIR not in f.parents or not f.is_file() or f.suffix.lower() not in MAP_ART_TYPES:
                 return self._send(404, {'error': 'not_found'})
             return self._send(200, raw=f.read_bytes(), ctype=MAP_ART_TYPES[f.suffix.lower()], headers={'X-Content-Type-Options': 'nosniff'})
-        base, rel = UI, path.lstrip('/')
+        base, rel = (PAGE or UI), path.lstrip('/')
         f = (base / (rel or 'index.html')).resolve()
         if base.resolve() not in f.parents or not f.is_file():
             return self._send(404, {'error': 'not_found'})
         if f.name == 'index.html' and f.parent == base.resolve():
             # blackpage-157: index.html's own scripts and stylesheets missing or unreadable would leave a black window
             # with only "Skip to content": say what is missing and how to fix it instead (engine/pagecheck.py)
-            found = pagecheck.problems(UI, fresh=True, say=say_log)
+            found = pagecheck.problems((PAGE or UI), fresh=True, say=say_log)
             if found:
-                return self._send(200, raw=pagecheck.page(found, self.headers.get('Accept-Language') or '', UI).encode('utf-8'),
+                return self._send(200, raw=pagecheck.page(found, self.headers.get('Accept-Language') or '', (PAGE or UI)).encode('utf-8'),
                                   ctype='text/html; charset=utf-8', headers={
                                       'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer',
                                       'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; "
@@ -11182,6 +11249,8 @@ class H(BaseHTTPRequestHandler):
                 if not isinstance(ids, list) or not ids or len(ids) > 64 or not all(isinstance(i, str) and 0 < len(i) <= 1024 for i in ids):
                     raise Fail('bad_request')
                 return self._send(200, winfirewall.disable_blocks(ids, FW_PROGRAM))
+            if path == '/api/upload' and not brand.SEND_TO_PS5:
+                raise Fail('send_disabled')         # Wukong Save Editor: nothing goes to the PS5 before Phase 5 (CLAUDE.md)
             if STATE.get('localEdit'):
                 xbox_multi = STATE.get('xboxCloudSession') and path in ('/api/patch-many', '/api/copy-edits')
                 if path not in ('/api/patch', '/api/preview', '/api/stunt-edits', '/api/cancel', '/api/quit', '/api/network',
@@ -11802,7 +11871,7 @@ def main():
     except Exception:
         pass
     print('Save Garage running: ' + url, flush=True)
-    pagecheck.problems(UI, fresh=True, say=say_log)     # the page's own files missing: said in the log at once
+    pagecheck.problems((PAGE or UI), fresh=True, say=say_log)   # the page's own files missing: said in the log at once
     if DEV_KEY:
         print('Using the worker key in %s (development and tests only).' % garlic.DEV_KEY_ENV, flush=True)
     if os.environ.get('SAVEGARAGE_LIFELINE') == 'stdin':   # a desktop app owns this service: it ends with the app

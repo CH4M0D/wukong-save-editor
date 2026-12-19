@@ -47,15 +47,27 @@ GTA-only code is disconnected, not deleted, until the app is proven to work for 
 | User's PS5 firmware | 14.40 (user-reported) |
 | Download works on 14.40.00.05 | Confirmed in Save Garage README |
 | Send-back on 14.40 | **Not confirmed.** Save Garage issue #126 (errors NW-102232-0, CE-112069-9, CE-120064-3) |
-| User has a PS Plus account | Yes (use cloud upload as a safety net before any send-back) |
+| User has a PS Plus account | **No** (corrected 19 Dec 2026). No cloud backup. Safety net instead: the app's untouched copy of the downloaded images and the PS5's own full backup to a USB drive (Settings > System > Back Up and Restore) |
+| Wukong has manual saves | **No** (user, 19 Dec 2026): it saves by itself. Whether it has separate save slots is unknown (Phase 3) |
+| User has a GarlicSaves account | Yes |
 | User's computer | Windows PC on the same network as the PS5 |
 
 ## Our own files
 - `engine/brand.py`: name, version, data folder name, user agent, attribution text, and the switches
   `UPDATES_ENABLED`, `SG_HOSTED_SERVICES`, `VELOCITY_FAILOVER` (all off). Change fork behaviour here first.
-- `tests/test_wse_brand.py`: guards the fork's identity, switches and attribution.
-- Baseline: 4 upstream test files can't load on Windows here (3 need `numpy` for GTA maps, 1 is macOS-only).
-  Run tests with `.venv\Scripts\python -m pytest -q -n 4 --continue-on-collection-errors`.
+  Also `SEND_TO_PS5` (off until Phase 5), `GAME` ('wukong'), `UI_DIR` ('ui-lite').
+- `engine/wukongtitles.py`: Wukong's title IDs (same interface as `gtatitles`). `engine/wukongsave.py`: read-only
+  listing of a decrypted save, the report and the export zip. Both used through hooks in `engine/app.py`.
+- `ui-lite/`: the small page the engine serves (no images, no 3D). `ui/` is upstream's GTA page, no longer served.
+- `tests/test_wse_brand.py`: guards the fork's identity, switches and attribution. `tests/test_wse_phase2.py`: Phase 2.
+  `tests/conftest.py` turns `SEND_TO_PS5` on for upstream's tests only (they drive fake consoles).
+- Baseline: 4 upstream test files can't load on Windows here (3 need `numpy` for GTA maps, 1 is macOS-only), and
+  about 290 upstream tests fail on untouched upstream on this PC too (compare against the `D:\BMW-baseline` worktree).
+- Tests run in two passes:
+  1. Our own, Wukong build: `.venv\Scripts\python -m pytest -q tests/test_wse_brand.py tests/test_wse_phase2.py`
+  2. Upstream's, GTA VI build (`WSE_TEST_GAME=gta`, our tests skipped):
+     `set WSE_TEST_GAME=gta` then `.venv\Scripts\python -m pytest -q -n 4 --continue-on-collection-errors tests`
+  Upstream's tests leave `*.zip` files in the working folder: delete them, never commit them.
 
 ## Where things are in Save Garage (checked at commit 83b428f, 19 Dec 2026; line numbers approximate)
 - `engine/gtatitles.py`: `KNOWN` (GTA VI title IDs), `is_gta_name()`, `read()`. Picks which titles are downloaded.

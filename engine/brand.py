@@ -5,6 +5,7 @@
 Wukong Save Editor is a modified, unofficial version of Save Garage. It is not made or supported by NotHGM. The rest of
 the engine reads its name, its data folder, how it identifies itself to GarlicSaves, and which of Save Garage's own
 online services it may use from here, so a merge from upstream touches as few lines of theirs as possible."""
+import os
 import re
 
 APP_NAME = 'Wukong Save Editor'
@@ -35,6 +36,30 @@ SG_HOSTED_SERVICES = False
 # The Velocity failover (engine/velocity.py) sends a save to a third-party service (api.vty.dev) when GarlicSaves is
 # busy. Upstream has it on by default; here it is off until the user chooses otherwise.
 VELOCITY_FAILOVER = False
+
+# Sending a save back to the PS5 (POST /api/upload). Off: phases 1 to 4 are read-only towards the console (CLAUDE.md).
+# Turned on in Phase 5 only, after the user says so.
+SEND_TO_PS5 = False
+
+# The game this build edits. 'wukong': Black Myth: Wukong on PS5 (wukongtitles, wukongsave). 'gta' keeps Save Garage's
+# GTA VI handling, which stays in the tree, disconnected, so upstream fixes still merge. WSE_TEST_GAME=gta is for the
+# test run only: upstream's tests (GTA VI saves, GTA page) run against the code they were written for, and the fork's
+# own tests (tests/test_wse_*.py) run in a separate pass without it (tests/conftest.py). Nothing else reads it.
+GAME = 'gta' if os.environ.get('WSE_TEST_GAME') == 'gta' else 'wukong'
+GAME_NAME = 'Black Myth: Wukong' if GAME == 'wukong' else 'Grand Theft Auto VI'
+
+# The web page the engine serves: 'ui-lite' (our small page, Phase 2) or 'ui' (Save Garage's full GTA VI page).
+UI_DIR = 'ui-lite' if GAME == 'wukong' else 'ui'
+
+
+def titles_module():
+    """The module that says which PS5 title IDs are the game's: wukongtitles, or upstream's gtatitles."""
+    if GAME == 'wukong':
+        import wukongtitles
+        return wukongtitles
+    import gtatitles
+    return gtatitles
+
 
 _VERSION_RE = re.compile(r'[0-9A-Za-z.+-]{1,32}')
 

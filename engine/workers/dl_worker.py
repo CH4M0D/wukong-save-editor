@@ -12,7 +12,8 @@ except Exception:
     pass
 from poc import dt_backend as B
 from poc.dt_layout import metadata_file
-import gtatitles
+import brand
+gtatitles = brand.titles_module()   # Wukong Save Editor: the game's title IDs (wukongtitles), same interface
 import savetimes
 import slotreuse
 
