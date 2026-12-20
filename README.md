@@ -12,16 +12,19 @@ Not made, approved or endorsed by Game Science, Sony Interactive Entertainment, 
 
 ## Status: early development, not ready to use
 
-Nothing here edits a save yet. The work is in phases (see [docs/WORK_PLAN.md](docs/WORK_PLAN.md)):
+It can edit a copy of a save, but nothing goes back to the PS5 yet. The work is in phases (see [docs/WORK_PLAN.md](docs/WORK_PLAN.md)):
 
 1. **Phase 1a (done):** our own name, data folder and GarlicSaves identity; Save Garage's updater and hosted
    services switched off.
 2. **Phase 2 (done, tested on a real PS5):** download and decrypt a Wukong save from the PS5 and list what is inside
    it, read-only, on a small new page (no images, no 3D). Sending to the PS5 is switched off in the engine.
-3. **Phase 3 (this version, being tested):** read the save's values (level, Will, sparks, EXP, items, stat pills),
-   still read-only. The format is described in [docs/wukong-save-format.md](docs/wukong-save-format.md), with thanks
+3. **Phase 3 (done, values confirmed in the game):** read the save's values (level, Will, sparks, EXP, items, stat
+   pills), read-only. The format is described in [docs/wukong-save-format.md](docs/wukong-save-format.md), with thanks
    to the PC projects credited in [CREDITS.md](CREDITS.md).
-4. **Later:** edit the save, then send it back to the PS5.
+4. **Phase 4 (this version, being tested):** edit level, EXP, sparks, Will, item counts and stat pills (which set
+   health, stamina and mana). Edits go to a copy on this computer, checked before it is kept; the downloaded save is
+   never changed, and nothing is sent to the PS5.
+5. **Later:** send the edited save back to the PS5.
 
 ## How it works
 

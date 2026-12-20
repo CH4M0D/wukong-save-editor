@@ -38,7 +38,9 @@ input { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-r
 table { width: 100%; border-collapse: collapse; margin: 6px 0; }
 th, td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
 th { font-weight: 600; color: var(--mute); font-size: 13px; }
-table.kv th { width: 40%; font-size: 15px; }
+table.kv th { width: 34%; font-size: 15px; }
+input.num { min-width: 0; width: 9em; padding: 3px 6px; }
+input.changed { border-color: var(--accent); border-width: 2px; }
 td.mono, .files td { font-family: ui-monospace, Consolas, monospace; font-size: 13px; word-break: break-all; }
 pre { white-space: pre-wrap; word-break: break-word; background: var(--box); padding: 8px; border-radius: 6px;
       font: 12px/1.4 ui-monospace, Consolas, monospace; max-height: 360px; overflow: auto; }

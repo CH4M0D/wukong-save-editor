@@ -192,16 +192,29 @@ Findings (20 Dec 2026)
 ## Phase 4 — The editor (no send-back yet)
 Branch: `phase-4-editor`
 
+Started 20 Dec 2026.
+
 Tasks
-- [ ] Editor UI for the Phase 3 fields with limits taken from the game (never above in-game maximums).
-- [ ] Every edit works on a copy; the original backup is never changed.
-- [ ] Writer: apply edits, redo any game-level layer and checksums, then a validation step:
-      re-parse the written file, confirm the edited values, confirm untouched data is byte-identical.
-- [ ] "Export edited save" (decrypted) so the user can inspect it.
-- [ ] Unit tests: edit → write → re-read for each field; round-trip with no edits gives an identical file.
+- [x] Editor UI for the Phase 3 fields with limits taken from the game (never above in-game maximums): level 1–342,
+      EXP in the level below the next level's need (total EXP kept consistent), sparks ≤ 9,999, Will ≤ 999,999,999,
+      counts of items the save has ≤ 999, stat pills the save has ≤ 99 used. Health, stamina and mana through the
+      level and the stat pills (each pill's stat and amount shown). Where the game has no known maximum (items, pills)
+      the limit is a safe one, with a note on the page.
+- [x] Every edit works on a copy: `<download>/wukong-edits/<save>/ue4savegame.dpx.sav` and `edits.json`. orig/ and dec/
+      are never written. Each edit is made from the save as downloaded, so edits replace each other.
+- [x] Writer: apply edits as leaf changes, recompute the checksum, then validate (`wukongedit.verify`): re-parse, the
+      checksum matches, the values are exactly the expected ones, the header is unchanged but for the checksum, and
+      the payload is byte for byte the same once the editable leaves are taken out.
+- [x] "Export edited save" (decrypted): a zip with the edited save, the original and edits.json.
+- [x] Unit tests: `tests/test_wse_phase4.py` (each field, limits, refusals, verify catching stray changes, storage,
+      endpoints, the page); round trip with no edits is Phase 3's.
 
 Done when
-- [ ] Edits round-trip correctly in tests and on the user's real decrypted save.
+- [x] Edits round-trip correctly in tests and on the user's real decrypted save (the real-save test, a copy of the
+      user's data through the endpoints, and the page clicked through in Edge).
+
+Not in Phase 4 (later, if wanted): adding new items, spirits, relics, curios; item names (the save holds IDs only;
+names belong to Game Science, see Phase 3's findings).
 
 ---
 
