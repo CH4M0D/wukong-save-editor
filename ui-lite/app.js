@@ -452,7 +452,8 @@
     const on = !!st.hasSession && !st.localEdit;
     show('s-send', on);
     if (!on) { sendCheck = null; return; }
-    const key = `${st.selectionId}:${job.id}:${job.status}`;
+    // read again when a job ends or a save finishes decrypting (a decrypt on demand isn't a job)
+    const key = `${st.selectionId}:${job.id}:${job.status}:` + (st.slots || []).map((s) => s.file + '=' + (s.decrypt || 'ok')).join(',');
     if (!running && key !== sendKey) { sendKey = key; refreshSend(); return; }
     const r = sendCheck;
     if (!r) return;
