@@ -48,8 +48,8 @@ class Identity(unittest.TestCase):
             self.assertNotIn('SaveGarage', ua)
             self.assertNotIn('save-garage', ua)
         self.assertEqual(garlic.user_agent('1.2.3').split(' ')[0], 'WukongSaveEditor/1.2.3')
-        self.assertEqual(garlic.user_agent('bad version!'), 'WukongSaveEditor (+https://github.com/CH4M0D/wukong-save-editor)')
-        self.assertEqual(brand.user_agent('1.2.3'), 'WukongSaveEditor/1.2.3 (+https://github.com/CH4M0D/wukong-save-editor)')
+        self.assertEqual(garlic.user_agent('bad version!'), 'WukongSaveEditor')
+        self.assertEqual(brand.user_agent('1.2.3'), 'WukongSaveEditor/1.2.3')            # Save Garage's shape, our name
 
     def test_client_header_and_device_name_are_ours(self):
         g = garlic.Garlic.__new__(garlic.Garlic)

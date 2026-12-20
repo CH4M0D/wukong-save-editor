@@ -29,3 +29,8 @@ wukong-*.zip
 
 # test run logs (tools/wse-watch-tests.ps1 shows their progress)
 /.test-logs/
+# zips upstream's tests leave in the working folder
+/.out.img.sg-garlic-*.zip
+/image.zip
+/out.img.zip
+/result.zip

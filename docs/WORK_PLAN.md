@@ -289,8 +289,8 @@ Branch: `phase-6-release`
       installer art drawn from our icon and name.
 - [x] The user installs it on their PC and the app opens, downloads, edits and sends back (20 Dec 2026). Fixed on the
       way: a spare slot's own edited copy can go back into it (copy-to-slot from a spare into itself).
-- [x] Version 1.0.0. The installer's `SITE` (Apps & features links) and `brand.PROJECT_URL` (User-Agent) are this
-      repository. The page shown when the page's files are missing (engine/pagecheck.py) names us, not Save Garage.
+- [x] Version 1.0.0. The installer's `SITE` (Apps & features links) and `brand.PROJECT_URL` are this repository
+      (the User-Agent stays `WukongSaveEditor/<version>`, Save Garage's shape). The page shown when the page's files are missing (engine/pagecheck.py) names us, not Save Garage.
 - [x] Repository public, release v1.0.0 with the installer and `SHA256SUMS.txt`, built by the workflow from the
       tagged commit. Private vulnerability reporting on (SECURITY.md).
 - [ ] The PS5 still shows "Save Garage Pairing" when pairing (fixed in vendor/poc, which we don't change): ask NotHGM /
