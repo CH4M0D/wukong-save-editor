@@ -14,7 +14,7 @@
 <header>
   <h1>Wukong Save Editor</h1>
   <p class="sub">Black Myth: Wukong saves on PS5 · <span id="version"></span></p>
-  <p class="note">This version downloads your saves, reads them and edits a copy on this computer. <strong>Nothing is sent to your PS5.</strong></p>
+  <p class="note">This version downloads your saves, edits a copy on this computer and can get a throw-away slot ready to send. <strong>Sending to the PS5 is turned off in this version.</strong></p>
 </header>
 
 <main>
@@ -129,7 +129,7 @@
 
   <section id="s-values" hidden>
     <h2 id="values-title"></h2>
-    <p class="hint">Edits are saved to a <strong>copy</strong>: the save as downloaded is never changed, and <strong>nothing is sent to your PS5</strong> (that comes in a later version). Health, stamina and mana aren’t stored in the save: the game works them out from your level and the stat pills you have used, so change those.</p>
+    <p class="hint">Edits are saved to a <strong>copy</strong>: the save as downloaded is never changed, and <strong>nothing is sent to your PS5</strong> from here (see step 5). Health, stamina and mana aren’t stored in the save: the game works them out from your level and the stat pills you have used, so change those.</p>
     <table class="kv">
       <thead><tr><th></th><th>In the save</th><th>Edited copy</th></tr></thead>
       <tbody id="values-body"></tbody>
@@ -154,6 +154,37 @@
       <a id="edit-export" hidden>Export edited save (zip)</a>
     </div>
     <p id="edit-error" class="bad" hidden></p>
+  </section>
+
+  <section id="s-send" hidden>
+    <h2><span class="n">5</span> Put your progress in a spare slot</h2>
+    <p class="hint">Your progress (edited or not) goes into a slot you can lose, such as a New Game you started for this.
+      Your real save isn’t changed: it goes back to the PS5 <strong>exactly as it was downloaded</strong>, because the PS5
+      takes the game’s saves back as one package. The table below checks that, file by file.</p>
+    <div class="row">
+      <label>From <select id="copy-from"></select></label>
+      <label>into <select id="copy-to"></select></label>
+      <label><input type="checkbox" id="copy-edited" checked> use my edited copy</label>
+    </div>
+    <div class="row">
+      <button id="btn-copy">Put progress into this slot</button>
+      <button id="btn-undo-copy" class="ghost" hidden>Undo (put the slot back as downloaded)</button>
+    </div>
+    <p id="copy-status" class="hint"></p>
+    <h3>What would go back to the PS5</h3>
+    <table class="files">
+      <thead><tr><th>Save file</th><th>Goes back</th><th>Size</th><th>PS5 save image</th></tr></thead>
+      <tbody id="send-images"></tbody>
+    </table>
+    <p id="send-problems" class="bad" hidden></p>
+    <p class="hint">Get ready to send: GarlicSaves encrypts the changed slot for your account. Nothing goes to the PS5.</p>
+    <div class="row">
+      <button id="btn-prep">Get ready to send</button>
+    </div>
+    <div class="box warn">
+      <p id="send-status"></p>
+      <button id="btn-send" disabled>Send to PS5</button>
+    </div>
   </section>
 </main>
 

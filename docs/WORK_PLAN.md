@@ -222,18 +222,32 @@ names belong to Game Science, see Phase 3's findings).
 Branch: `phase-5-send-back`
 
 Before starting
-- [?] Check Save Garage issue #126 and its latest release notes: is send-back confirmed on 14.40 (or the user's current
+- [x] Check Save Garage issue #126 and its latest release notes: is send-back confirmed on 14.40 (or the user's current
       firmware)? Pull in any fix from upstream. If it's still broken, stop and tell the user.
+      (20 Dec 2026) #126 closed: 14.40.00.05 confirmed working; stalls were 2.4 GHz Wi-Fi, fixed by 5 GHz or a cable.
+      #634 (14.42) open; the maintainer puts failures after the update down to the free GarlicSaves queue. Upstream's
+      newest release is 1.66.0 and our base (83b428f) already has all of it, so there's nothing to pull in.
+- [x] Found in upstream's notes (engine/removedsaves.py): Data Transfer sends a game's saves back as one package, the
+      PS5 takes it only once that game's saves are deleted on it, and afterwards holds exactly what was sent. So the
+      real save (slot 1) goes back too, byte for byte as downloaded; only the spare slot changes.
 
 Tasks
-- [ ] Encrypt the edited save to the user's account through GarlicSaves (as Save Garage does at send-back).
-- [ ] Before the transfer: check the encrypted image (PFS magic, block size, size vs original, title and account).
-- [ ] Send back through Data Transfer using Save Garage's unchanged transfer code. Tick only User data, never console
-      settings (Save Garage 1.61.0 behaviour).
+- [x] Put slot 1's progress (Phase 4's edited copy, or as downloaded) into the spare slot: `engine/wukongsend.py`,
+      `POST /api/wukong/copy-to-slot`, written as upstream's edited folder (`mod/<image>/`) with its encrypt mark.
+      Undo: upstream's `POST /api/restore {"slot": ...}` (checked on a copy of the real download).
+- [~] Encrypt the edited save to the user's account through GarlicSaves (as Save Garage does at send-back): upstream's
+      `POST /api/send-prep`, wired to "Get ready to send". Not run yet (it needs the real slot 2 from a new download).
+- [x] Before the transfer: check the images (`GET /api/wukong/send-check`): PFS magic, whole 64 KiB blocks, size vs
+      the downloaded image, the changed slot different from it, and every other image byte for byte as downloaded.
+      Title and account: the encrypt is made for the account in the slot's own param.sfo (upstream), not checked again.
+- [~] Send back through Data Transfer using Save Garage's unchanged transfer code. Tick only User data, never console
+      settings (Save Garage 1.61.0 behaviour). Wired to "Send to PS5" (upstream's `/api/upload`); refused while
+      `brand.SEND_TO_PS5` is off.
 - [ ] Clear safety steps in the UI: USB console backup first (the user has no PS Plus) and the app's untouched copy
       of the download. Wukong has no manual saves, so find out in Phase 3 whether it has separate save slots
       (ArchiveSaveFile.0-N on PC) that could serve as a spare.
-- [ ] Log the console's data-channel requests (as Save Garage 1.52.0 does) so failures can be reported upstream.
+- [x] Log the console's data-channel requests (as Save Garage 1.52.0 does) so failures can be reported upstream:
+      upstream's send writes them to `<download>/upload/dt-source.log`, unchanged.
 
 User test steps
 1. No PS Plus: back up the whole PS5 to a USB drive (Settings > System > Back Up and Restore) if possible, and keep

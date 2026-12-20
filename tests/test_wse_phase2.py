@@ -409,8 +409,9 @@ class LitePage(unittest.TestCase):
         total = sum(f.stat().st_size for f in LITE.iterdir() if f.is_file())
         self.assertLess(total, 100 * 1024)
         js = (LITE / 'app.js').read_text('utf-8')
-        for send in ('/api/upload', '/api/send-prep', '/api/patch'):    # nothing on this page sends or edits a save
-            self.assertNotIn(send, js)
+        # upstream's GTA VI edits never; the send steps came in Phase 5, and the engine refuses a send while
+        # brand.SEND_TO_PS5 is off (tests/test_wse_phase5.py)
+        self.assertNotIn('/api/patch', js)
         self.assertEqual(re.findall(r'fetch\(([^)]*)\)', js), ['path, opt'])   # one way out: api(), to this server
 
 

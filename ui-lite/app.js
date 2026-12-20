@@ -1,7 +1,8 @@
 // Wukong Save Editor - a modified version of Save Garage (Copyright (C) 2026 NotHGM and contributors).
 // GNU GPL v3 with the additional terms in NOTICE; see LICENSE.
-// The small page (Phases 2-3): sign in to GarlicSaves, pair the PS5, download and decrypt the Wukong saves, and read what
-// is in them. It talks only to the local engine's /api (docs/API.md). Nothing here sends anything to the PS5.
+// The small page (Phases 2-5): sign in to GarlicSaves, pair the PS5, download and decrypt the Wukong saves, read and edit
+// them, and put a save's progress into a spare slot ready to send. It talks only to the local engine's /api
+// (docs/API.md). The PS5 gets something only through Send to PS5, which the engine refuses while sending is off.
 'use strict';
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -23,6 +24,11 @@
     need_power: 'Press the PS5 power button', reading_list: 'Reading the save list',
     choose_account: 'Choose the PS5 account', downloading: 'Downloading your saves', decrypting: 'Decrypting your save',
     ready: 'Your saves are downloaded',
+    preparing: 'Checking the backup of your download', importing: 'Putting the new slot in the transfer',
+    encrypting: 'GarlicSaves is encrypting the slot for your account', send_ready: 'Ready to send',
+    ready_to_upload: 'Ready to send', waiting_console: 'Waiting for the PS5: open Data Transfer and pick this computer',
+    console_connected: 'The PS5 is connected', transferring: 'Sending to the PS5', waiting_receipts: 'Waiting for the PS5 to confirm',
+    uploaded: 'Sent',
   };
   const ERRORS = {
     not_signed_in: 'Sign in to GarlicSaves first (step 1).',
@@ -42,6 +48,17 @@
     story_slots_empty: 'The saves the PS5 sent are empty.',
     selection_changed: 'The download changed. The page has been refreshed.',
     internal: 'Something went wrong inside the app.',
+    no_session: 'Download your saves first (step 3).',
+    bad_slot: 'Pick two different game saves.',
+    no_slot: 'That save isn’t in this download.',
+    target_has_more_progress: 'That slot has as much play time as the save you are putting in, or more, so it isn’t written over. Pick the spare slot.',
+    other_account: 'The two saves are from different PS5 accounts.',
+    not_a_game_save: 'That file isn’t a game save.',
+    bad_source: 'The save you are copying has a wrong checksum, so it isn’t used.',
+    bad_target: 'The slot’s own save has a wrong checksum, so it isn’t replaced.',
+    verify_failed: 'The new slot didn’t pass its checks, so nothing was written. Please tell the developer.',
+    incomplete_backup: 'The untouched copy of your download isn’t complete, so nothing is prepared or sent.',
+    nothing_to_upload: 'Nothing has changed yet: put your progress into a slot first.',
   };
   const KIND = {
     gvas: 'Unreal Engine save (GVAS)', zlib: 'zlib-compressed data', gzip: 'gzip data', zeros: 'all zeros',
@@ -73,7 +90,7 @@
 
   async function act(fn) {
     if (busy) return;
-    busy = true; render();
+    busy = true; show('job-error', false); render();
     try { await fn(); } catch (e) { toast(e.code ? errorText(e.code, e.detail) : e.message); }
     busy = false;
     await poll();
@@ -165,6 +182,7 @@
     renderLocal(running);
     renderJob(job, running);
     renderSaves();
+    renderSend(running, job);
     show('btn-quit', !!st.canQuit);
   }
 
@@ -206,7 +224,8 @@
   function renderJob(job, running) {
     if (!job.kind) { return; }
     show('s-job', true);
-    const kind = { pair: 'Pairing', download: 'Download', redecrypt: 'Decrypt' }[job.kind] || job.kind;
+    const kind = { pair: 'Pairing', download: 'Download', redecrypt: 'Decrypt', 'send-prep': 'Get ready to send',
+      upload: 'Send to PS5', restore: 'Undo' }[job.kind] || job.kind;
     text('job-title', kind + (running ? '' : job.status === 'error' ? ': stopped' : job.status === 'done' ? ': done' : ''));
     text('job-stage', running ? (STAGE[job.stage] || job.stage || '') + (job.stageElapsed ? ` (${job.stageElapsed} s)` : '') :
       job.status === 'done' ? 'Done.' : '');
@@ -418,6 +437,67 @@
   }
   on('btn-edit-save', () => editAction(() => api('/api/wukong/edit', { file: shown.file, download: shown.download || null, changes: editChanges() })));
   on('btn-edit-reset', () => editAction(() => api('/api/wukong/edit/reset', { file: shown.file, download: shown.download || null })));
+
+  // Phase 5: a save's progress put into a spare slot (POST /api/wukong/copy-to-slot), undone with POST /api/restore, the
+  // transfer checked image by image (GET /api/wukong/send-check, read again only when a job ends or after a change),
+  // encrypted by GarlicSaves (POST /api/send-prep) and sent (POST /api/upload, refused while sending is off)
+  let sendCheck = null, sendKey = '';
+  const GOES_BACK = { unchanged: 'As downloaded', changed: 'Changed (new slot)', waiting: 'Changed, waiting to be encrypted',
+    not_changed: 'Should be changed but isn’t', differs: 'DIFFERS from the download', missing: 'Missing' };
+  function refreshSend() {
+    return api('/api/wukong/send-check').then((r) => { sendCheck = r; renderSend(false, (st && st.job) || {}); })
+      .catch(() => { sendCheck = null; });
+  }
+  function renderSend(running, job) {
+    const on = !!st.hasSession && !st.localEdit;
+    show('s-send', on);
+    if (!on) { sendCheck = null; return; }
+    const key = `${st.selectionId}:${job.id}:${job.status}`;
+    if (!running && key !== sendKey) { sendKey = key; refreshSend(); return; }
+    const r = sendCheck;
+    if (!r) return;
+    const saves = r.saves || [];
+    for (const [id, pick] of [['copy-from', 0], ['copy-to', 1]]) {
+      const sel = $(id), was = sel.value;
+      if (sel.options.length !== saves.length) {
+        sel.replaceChildren(...saves.map((x) => el('option', { value: x.file, textContent: x.label })));
+        // the real save is usually slot 1 and the spare one the newest slot
+        sel.value = (pick === 0 ? saves.find((x) => /File1$/.test(x.file)) : saves.slice().reverse().find((x) => !/File1$/.test(x.file)) || {}).file || '';
+      } else if (was) sel.value = was;
+    }
+    const copies = r.copies || [];
+    text('copy-status', copies.length ? copies.map((c) => `${c.toFile.replace(/^sdimg_/, '')} holds the progress of ` +
+      `${c.fromFile.replace(/^sdimg_/, '')}${c.edited ? ' (edited)' : ''}: level ${c.from.level}, ${fmtHours(c.from.playSeconds)} played` +
+      `${c.slotIdKept ? '' : ' (with the slot ID copied too)'}.`).join(' ') : 'No slot changed yet.');
+    show('btn-undo-copy', copies.length > 0);
+    $('btn-copy').disabled = busy || running || saves.length < 2;
+    $('btn-undo-copy').disabled = busy || running;
+    $('send-images').replaceChildren(...(r.images || []).map((i) => el('tr', {}, [
+      el('td', { textContent: i.label }),
+      el('td', { textContent: GOES_BACK[i.status] || i.status, className: ['differs', 'missing', 'not_changed'].includes(i.status) ? 'bad' : '' }),
+      el('td', { textContent: fmtSize(i.size) }),
+      el('td', { textContent: i.pfsMagic && i.wholeBlocks ? 'Yes' : 'NO' }),
+    ])));
+    const probs = (r.problems || []).concat((r.warnings || []).map((w) => 'Note: ' + w));
+    text('send-problems', probs.join('\n')); show('send-problems', probs.length > 0);
+    const g = st.garlic || {};
+    $('btn-prep').disabled = busy || running || !(r.waiting || []).length || !g.signedIn;
+    $('btn-send').disabled = busy || running || !r.sendEnabled || !r.ok || !copies.length;
+    text('send-status', !r.sendEnabled ? 'Sending to the PS5 is turned off in this version. Everything up to here works without it, and nothing has been sent.'
+      : !copies.length ? 'Put your progress into a slot first.' : !r.ok ? 'Get ready to send first, and check the table above.'
+        : 'Ready. Read the send steps you were given before you click.');
+  }
+  on('btn-copy', () => act(async () => {
+    sendCheck = await api('/api/wukong/copy-to-slot', { from: $('copy-from').value, to: $('copy-to').value, edited: $('copy-edited').checked });
+  }));
+  on('btn-undo-copy', () => act(async () => {
+    for (const c of (sendCheck && sendCheck.copies) || []) await api('/api/restore', { slot: c.toFile });
+  }));
+  on('btn-prep', () => act(() => api('/api/send-prep', {})));
+  on('btn-send', () => act(async () => {
+    if (!window.confirm('Send to the PS5 now? Your saves on the PS5 are replaced by the package in the table.')) return;
+    await api('/api/upload', {});
+  }));
 
   // downloads kept on this computer (GET /api/wukong/downloads), any PS5, read without the PS5; asked for at most every
   // 30 s and not while a job runs

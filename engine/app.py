@@ -27,6 +27,7 @@ gtatitles = brand.titles_module()           # Wukong Save Editor: the game's tit
 import wukongsave                           # Wukong Save Editor: the save's files, read-only (Phase 2)
 import wukongformat                         # Wukong Save Editor: the save file's layout and values (Phase 3)
 import wukongedit                           # Wukong Save Editor: edits, written to a copy (Phase 4)
+import wukongsend                           # Wukong Save Editor: a save's progress into another slot (Phase 5)
 
 MAX_RECOVERY = 32 * 1024 * 1024
 # secapp-160: the largest request body taken at all (the biggest upload is encsave.MAX_UPLOAD, 192 MiB), and the largest
@@ -6134,6 +6135,86 @@ def wukong_edit_reset(body):
     return wukong_values(body.get('file'), body.get('download'))[1]
 
 
+WUKONG_COPY = 'wukongCopy'                      # in a slot's saved edits (mod/<image>.edits.json): what was copied in
+
+
+def wukong_open_download():
+    """The download open now, for the Phase 5 steps that build what goes back to the PS5: a PS5 download, not a file
+    opened on its own, with no job running (a send-prep encrypts from mod/). Fail otherwise."""
+    if not STATE.get('session') or STATE.get('localEdit') or not STATE.get('user'):
+        raise Fail('no_session')
+    if JOB['status'] == 'running':
+        raise Fail('busy')
+    return Path(STATE['session'])
+
+
+def wukong_copy_to_slot(body):
+    """POST /api/wukong/copy-to-slot (Wukong Save Editor, Phase 5): {from, to, edited?, keepSlotId?} -> the progress of
+    save `from` (its Phase 4 edited copy when edited is true and there is one, else as downloaded) put into slot `to` of
+    the open download (wukongsend.transplant), as that slot's edited folder (mod/<to>/, upstream's layout), marked to be
+    encrypted by Get ready to send. dec/ and orig/ are never written; `from` is never changed and goes back to the PS5
+    as downloaded. Undo: POST /api/restore {"slot": to}. Sends nothing, to the PS5 or anywhere else."""
+    body = body if isinstance(body, dict) else {}
+    src_name, dst_name = body.get('from'), body.get('to')
+    use_edited, keep_id = body.get('edited', True) is not False, body.get('keepSlotId', True) is not False
+    sess = wukong_open_download()
+    for name in (src_name, dst_name):
+        if not (isinstance(name, str) and SLOT_RE.fullmatch(name) and name.startswith(wukongsave.GAME_SAVE)):
+            raise Fail('bad_slot')
+    if src_name == dst_name:
+        raise Fail('bad_slot', 'the same slot')
+    src_slot, dst_slot = slot_by_file(src_name), slot_by_file(dst_name)
+    if not src_slot or not dst_slot:
+        raise Fail('no_slot')
+    _, src_path = wukong_source(src_name)
+    _, dst_path = wukong_source(dst_name)
+    raw = src_path.read_bytes()
+    used_edited = False
+    if use_edited:
+        data, _meta = wukongedit.load_edited(wukongedit.edits_folder(sess, src_name), raw)
+        if data is not None:
+            raw, used_edited = data, True
+    try:
+        out, info = wukongsend.transplant(raw, dst_path.read_bytes(), keep_slot_id=keep_id)
+    except wukongsend.SendError as e:
+        raise Fail(e.code, scrub(e.detail))
+    inner = dst_path.relative_to(Path(dst_slot['dir'])).as_posix()
+    mod = sess / 'mod' / Path(dst_slot['dir']).name
+
+    def fill(work):                             # the new save file in a copy of the slot's folder, checked for the encrypt
+        (work / inner).write_bytes(out)
+        prepare_encrypt(work, dst_slot)
+    stage_folder(dst_slot['dir'], mod, fill)
+    info.update(fromFile=src_name, toFile=dst_name, edited=used_edited, madeAt=int(time.time()), app=brand.VERSION)
+    label = 'Progress of %s%s put in this slot' % (wukongsave.slot_label(src_name), ' (edited)' if used_edited else '')
+    changes = [{'kind': 'wukong_copy', 'label': label}]
+    swap_in(mod, saved_edit_files(sess, dst_slot, {WUKONG_COPY: info}, changes, None), encrypt_pending_path(sess, dst_name))
+    with LOCK:
+        dst_slot.update(modified=True, applied={WUKONG_COPY: info}, changes=changes, editedAt=None, cloudRisk=False)
+        STATE['readyToUpload'] = True
+    log('%s: %s. Waiting to be encrypted (Get ready to send). %s goes back as downloaded; nothing was sent.'
+        % (wukongsave.slot_label(dst_name), label, wukongsave.slot_label(src_name)))
+    return wukong_send_check()
+
+
+def wukong_send_check():
+    """GET /api/wukong/send-check (Wukong Save Editor, Phase 5): the open download's transfer, image by image, against
+    the images downloaded (wukongsend.check_transfer), with what was copied into which slot. Reads only."""
+    if not STATE.get('session') or STATE.get('localEdit') or not STATE.get('user'):
+        raise Fail('no_session')
+    sess = Path(STATE['session'])
+    changed = {s['file'] for s in STATE['slots'] if s.get('modified')}
+    pending = {s['file'] for s in pending_encrypts(sess)}
+    lib = sess / 'lib' / 'Saves' / str(STATE['user']['id']) / str(STATE['title'])
+    report = wukongsend.check_transfer(source_snapshot(sess) / 'orig', lib, changed, pending)
+    report['copies'] = [dict((s.get('applied') or {}).get(WUKONG_COPY) or {}, toFile=s['file']) for s in STATE['slots']
+                        if s.get('modified') and isinstance(s.get('applied'), dict) and WUKONG_COPY in s['applied']]
+    report['sendEnabled'] = bool(brand.SEND_TO_PS5)
+    report['saves'] = [{'file': s['file'], 'label': wukongsave.slot_label(s['file'])} for s in STATE['slots']
+                       if s['file'].startswith(wukongsave.GAME_SAVE) and not s.get('decrypt')]
+    return report
+
+
 def job_download(reuse=False):
     c = STATE['console']
     if not STATE['paired']:
@@ -10786,6 +10867,11 @@ class H(BaseHTTPRequestHandler):
             return self._send(code, answer)
         if path == '/api/wukong/downloads':            # Wukong Save Editor, Phase 3: the downloads kept here (no PS5 needed)
             return self._send(200, {'downloads': wukong_downloads()})
+        if path == '/api/wukong/send-check':           # Wukong Save Editor, Phase 5: what would go back, image by image
+            try:
+                return self._send(200, wukong_send_check())
+            except Fail as e:
+                return self._send(409, {'error': e.code})
         if path == '/api/wukong/edit/export':          # Wukong Save Editor, Phase 4: the edited copy and the original, as a zip
             q = parse_qs(url.query)
             file, download = (q.get('file') or [''])[0], (q.get('download') or [None])[0]
@@ -11374,6 +11460,8 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, wukong_edit(body))
             if path == '/api/wukong/edit/reset':
                 return self._send(200, wukong_edit_reset(body))
+            if path == '/api/wukong/copy-to-slot':  # Wukong Save Editor, Phase 5: a save's progress into another slot, nothing sent
+                return self._send(200, wukong_copy_to_slot(body))
             if STATE.get('localEdit'):
                 xbox_multi = STATE.get('xboxCloudSession') and path in ('/api/patch-many', '/api/copy-edits')
                 if path not in ('/api/patch', '/api/preview', '/api/stunt-edits', '/api/cancel', '/api/quit', '/api/network',
