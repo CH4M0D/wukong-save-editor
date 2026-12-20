@@ -67,7 +67,7 @@ def archive(level=66, will=77913, xp=3547, xp_total=188544, sparks=1, playthroug
     base = f_int(1, 10000) + f_len(2, NAME) + f_int(4, level) + f_int(11, 14)
     bag = (f_len(1, f_int(1, 1) + f_int(2, will))
            + f_len(2, f_int(1, 1104) + f_int(2, 1))
-           + f_len(2, f_int(1, 2001) + f_int(2, 6) + f_int(3, 4))
+           + f_len(2, f_int(1, 2204) + f_int(2, 6) + f_int(3, 4))
            + f_len(3, f_int(1, 15014) + f_int(4, 1))
            + f_len(4, f_int(1, 1003) + f_int(2, 3))
            + f_len(4, f_int(1, 1157) + f_int(2, 2))
@@ -185,7 +185,7 @@ class Values(unittest.TestCase):
         self.assertEqual((v['level'], v['will'], v['sparks'], v['xp'], v['xpTotal'], v['playthrough']),
                          (66, 77913, 1, 3547, 188544, 1))
         self.assertEqual(v['playSeconds'], 176840)
-        self.assertEqual(v['items'], [{'id': 1104, 'count': 1, 'stored': 0}, {'id': 2001, 'count': 6, 'stored': 4}])
+        self.assertEqual(v['items'], [{'id': 1104, 'count': 1, 'stored': 0}, {'id': 2204, 'count': 6, 'stored': 4}])
         self.assertEqual(v['statPills'], [{'id': 1003, 'used': 3}, {'id': 1157, 'used': 2}])
         self.assertEqual(v['spirits'], [{'id': 8012, 'order': 1}])
         self.assertEqual(v['talents'], [{'id': 100101, 'level': 1}, {'id': 100106, 'level': 2}])

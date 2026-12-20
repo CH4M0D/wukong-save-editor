@@ -15,7 +15,7 @@ used, so those are what change them.
 Limits (docs/wukong-save-format.md, "Rules for the editor"): level 1..342; EXP in the level below what the next level
 needs (the game lowers it otherwise); total EXP kept equal to the EXP to reach the level plus the EXP in it; Will up to
 999,999,999 (the shop reads it as an int32); sparks up to 9,999; item counts up to 999, and only for items the save
-already has; stat pills up to 99 used, and only pill types the save already has (adding a new type is untested)."""
+already has and whose type can be changed (wukongitems.EDITABLE: not recipes, key and story items, or unknown IDs); stat pills up to 99 used, and only pill types the save already has (adding a new type is untested)."""
 import hashlib
 import json
 import os
@@ -26,6 +26,7 @@ import io
 from pathlib import Path
 
 import wukongformat as wf
+import wukongitems
 from wukongformat import BAG, BASE, LEN, MONEY_WILL, PROGRESS, VARINT
 
 MAX_WILL = 999_999_999
@@ -120,6 +121,10 @@ def check(values, changes):
         plan['will'] = changes['will']
     items = {i['id']: i['count'] for i in values['items']}
     want = _ids(changes.get('items', {}), 'item', items, MAX_ITEM)
+    locked = sorted(i for i in want if want[i] != items[i] and not wukongitems.editable(i))
+    if locked:
+        raise EditError('not_editable', 'item', 'ID %d, %s (%s)' % (locked[0], wukongitems.name(locked[0]),
+                                                                    wukongitems.category(locked[0])))
     if any(want[i] != items[i] for i in want):
         plan['items'] = {i: c for i, c in want.items() if c != items[i]}
     pills = {p['id']: p['used'] for p in values['statPills']}

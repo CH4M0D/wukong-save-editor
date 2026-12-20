@@ -28,6 +28,7 @@ import wukongsave                           # Wukong Save Editor: the save's fil
 import wukongformat                         # Wukong Save Editor: the save file's layout and values (Phase 3)
 import wukongedit                           # Wukong Save Editor: edits, written to a copy (Phase 4)
 import wukongsend                           # Wukong Save Editor: a save's progress into another slot (Phase 5)
+import wukongitems                          # Wukong Save Editor: item names and types, for the edit page
 
 MAX_RECOVERY = 32 * 1024 * 1024
 # secapp-160: the largest request body taken at all (the biggest upload is encsave.MAX_UPLOAD, 192 MiB), and the largest
@@ -6101,9 +6102,12 @@ def wukong_values(file, download=None):
                       'changes': meta.get('changes')}
         except ValueError:
             edited = None
+    values = wukongformat.values(save)
     return 200, {'file': file, 'label': wukongsave.slot_label(file), 'download': download or None,
-                 'values': wukongformat.values(save), 'edited': edited, 'limits': wukongedit.limits(),
-                 'statPillInfo': {str(k): {'stat': s, 'each': n} for k, (s, n) in wukongedit.STAT_PILLS.items()}}
+                 'values': values, 'edited': edited, 'limits': wukongedit.limits(),
+                 'statPillInfo': {str(k): {'stat': s, 'each': n} for k, (s, n) in wukongedit.STAT_PILLS.items()},
+                 'itemInfo': wukongitems.info({x['id'] for k in ('items', 'statPills') for x in values[k]}),
+                 'categories': wukongitems.CATEGORIES}
 
 
 def wukong_edit(body):

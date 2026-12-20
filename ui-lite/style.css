@@ -42,6 +42,9 @@ table.kv th { width: 34%; font-size: 15px; }
 input.num { min-width: 0; width: 9em; padding: 3px 6px; }
 input.changed { border-color: var(--accent); border-width: 2px; }
 td.mono, .files td { font-family: ui-monospace, Consolas, monospace; font-size: 13px; word-break: break-all; }
+.files td.name { font-family: inherit; font-size: 14px; word-break: normal; }
+.idtag { color: var(--mute); font: 12px ui-monospace, Consolas, monospace; }
+tr.group th { padding-top: 12px; font-size: 14px; color: inherit; }
 pre { white-space: pre-wrap; word-break: break-word; background: var(--box); padding: 8px; border-radius: 6px;
       font: 12px/1.4 ui-monospace, Consolas, monospace; max-height: 360px; overflow: auto; }
 progress { width: 100%; }

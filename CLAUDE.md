@@ -80,6 +80,8 @@ GTA-only code is disconnected, not deleted, until the app is proven to work for 
   {"slot": ...}`; encrypting is upstream's `POST /api/send-prep`; sending is upstream's `/api/upload` (refused if
   `brand.SEND_TO_PS5` is ever switched off). A slot copied into before is a known spare (may be written over again);
   a slot copied from is the real save, never written over (`wukong_spares`, `protected_save`).
+- `engine/wukongitems.py`: item names and types for the edit page (`itemInfo` in `/api/wukong/values`); only
+  `EDITABLE` types can be changed, recipes, key/story items and unknown IDs are locked (`not_editable`).
 - `ui-lite/`: the small page the engine serves (no images, no 3D). `ui/` is upstream's GTA page, no longer served.
 - `tests/test_wse_brand.py`: guards the fork's identity, switches and attribution. `tests/test_wse_phase2.py`: Phase 2.
   `tests/test_wse_phase3.py`: Phase 3, `tests/test_wse_phase4.py`: Phase 4, `tests/test_wse_phase5.py`: Phase 5 (set `WSE_REAL_SAVE` to a real save to run
