@@ -15,8 +15,8 @@ file is credited for Save Garage, which this app is built on. These projects are
 
 | Project | By | Licence | What Wukong Save Editor uses |
 |---|---|---|---|
-| **[WukongMM](https://github.com/aloneGtz/WukongMM)** | WukongMM contributors | MIT | The save format research in its `docs/SAVE_FORMAT.md` (commit 2091187): the checksum and its salt, the XOR key, the header's and the payload's field names and paths, what the game checks on load, and the limits for edits. Facts only; no code copied. See `docs/wukong-save-format.md`. |
-| **[black-myth-wukong-save-editor](https://github.com/ltkien0105/black-myth-wukong-save-editor)** | [ltkien0105](https://github.com/ltkien0105) | MIT | The level table (`EXP_TO_NEXT` in `engine/wukongformat.py`, from `bmw-save-core.js` at commit a24bb6a, MIT notice in that file), and its notes on stat pills, relics and spirits. |
+| **[WukongMM](https://github.com/aloneGtz/WukongMM)** | WukongMM contributors | MIT | The save format research in its `docs/SAVE_FORMAT.md` (commit 2091187): the checksum and its salt, the XOR key, the header's and the payload's field names and paths, what the game checks on load, and the limits for edits. Facts only; no code copied. See `docs/wukong-save-format.md`. Also the item ID ranges in `ItemClassifier.ClassifyById` (same commit), used for the types of items the catalogue above doesn't list (MIT notice in `engine/wukongitems.py`). |
+| **[black-myth-wukong-save-editor](https://github.com/ltkien0105/black-myth-wukong-save-editor)** | [ltkien0105](https://github.com/ltkien0105) | MIT | The level table (`EXP_TO_NEXT` in `engine/wukongformat.py`, from `bmw-save-core.js` at commit a24bb6a, MIT notice in that file), its notes on stat pills, relics and spirits, and the item names and types the edit page shows (`engine/wukongitems.py`, from `bmw-item-names.js` and `bmw-item-catalog.js` at commit a24bb6a, MIT notice in that file; the names are the game's own English text). |
 
 ## Built on
 

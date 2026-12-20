@@ -139,6 +139,10 @@ From the checks above, and the limits WukongMM and ltkien0105 tested in the game
 - Every write is verified before it is kept.
 - Item and pill counts have no known in-game maximum here. Their limits are safe ones; going above what the game lets
   you carry can stop you picking up more of that item.
+- Items are named and sorted by type (`engine/wukongitems.py`): names from the game's own English text, types from
+  ltkien0105's catalogue, and for IDs it doesn't list, WukongMM's ID ranges. Only medicines, herbs (ingredients),
+  materials, soaks and seeds can be changed. Formulas (recipes), key and story items, and anything not sorted into a type
+  (quest items, map pieces, unknown IDs) are shown but locked: `check` refuses a change to them (`not_editable`).
 
 ## Copying progress into another slot (Phase 5)
 

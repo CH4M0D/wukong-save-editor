@@ -8,6 +8,7 @@
 - The edited copy goes beside the download (wukong-edits/); orig/ and dec/ are never written; each edit is made from
   the save as downloaded, so edits replace each other instead of adding up.
 - The endpoints and the page; nothing is sent to the PS5.
+- Item names and types (wukongitems): every item named; recipes, key and story items and unknown IDs locked.
 The user's real save runs the last test when WSE_REAL_SAVE points at it (never committed)."""
 import io
 import json
@@ -27,6 +28,7 @@ import app                     # noqa: E402
 import brand                   # noqa: E402
 import wukongedit as we        # noqa: E402
 import wukongformat as wf      # noqa: E402
+import wukongitems as wi       # noqa: E402
 from test_wse_phase2 import request, save_folder                       # noqa: E402
 from test_wse_phase3 import archive, f_int, f_len, save_file, NAME     # noqa: E402
 
@@ -51,8 +53,9 @@ class Check(unittest.TestCase):
                               ({'level': 342, 'xp': 1}, 'out_of_range'),
                               ({'will': 1.5}, 'bad_value'), ({'sparks': True}, 'bad_value'), ({'level': '70'}, 'bad_value'),
                               ({'items': {'99999': 1}}, 'not_in_save'), ({'statPills': {'1004': 1}}, 'not_in_save'),
-                              ({'items': {'2001': 1000}}, 'out_of_range'), ({'statPills': {'1003': 100}}, 'out_of_range'),
+                              ({'items': {'2204': 1000}}, 'out_of_range'), ({'statPills': {'1003': 100}}, 'out_of_range'),
                               ({'items': {'x': 1}}, 'bad_value'), ({'items': [1]}, 'bad_value'),
+                              ({'items': {'1104': 2}}, 'not_editable'), ({'items': {'1104': 0, '2204': 9}}, 'not_editable'),
                               ({'name': 'x'}, 'bad_request'), ({}, 'no_changes'), ({'will': 77913, 'level': 66}, 'no_changes')):
             with self.assertRaises(we.EditError, msg=changes) as cm:
                 we.check(v, changes)
@@ -67,7 +70,7 @@ class Check(unittest.TestCase):
         self.assertEqual(we.check(v, {'level': 2})['xp'], 388)              # a lower level holds less: lowered
         self.assertEqual(we.check(v, {'level': 342}), {'level': 342, 'xp': 0, 'xpTotal': wf.level_start_exp(342)})
         self.assertEqual(we.check(v, {'xp': 0}), {'level': 66, 'xp': 0, 'xpTotal': 184997})
-        self.assertEqual(we.check(v, {'items': {'2001': 6, '1104': 3}}), {'items': {1104: 3}})
+        self.assertEqual(we.check(v, {'items': {'2204': 7, '1104': 1}}), {'items': {2204: 7}})
         self.assertEqual(we.check(v, {'statPills': {1003: 9}}), {'statPills': {1003: 9}})
 
     def test_limits(self):
@@ -78,6 +81,38 @@ class Check(unittest.TestCase):
         self.assertEqual((lim['level'], lim['will'], lim['sparks'], lim['item'], lim['pill']),
                          ([1, 342], [0, 999_999_999], [0, 9_999], [0, 999], [0, 99]))
         self.assertEqual(len(lim['xpToNext']), 341)
+
+
+class Names(unittest.TestCase):
+    def test_names_and_types(self):
+        for item, name, cat, ok in ((1104, 'Body-Warming Powder Formula', 'Formulas', False),
+                                    (2204, 'Body-Warming Powder', 'Medicines', True),
+                                    (3201, 'Licorice', 'Ingredients', True),
+                                    (2301, "Guanyin's Willow Leaf", 'Soaks', True),
+                                    (6016, 'Millennium Ginseng Seed', 'Seeds', True),      # type from WukongMM's ranges
+                                    (3919, 'Thunder Tail', 'Materials', True),
+                                    (3144, 'Chubai Spearhead', 'Materials', True),
+                                    (2402, 'Incense Trail Talisman', 'Key items', False),
+                                    (4021, 'The Spirit of Captain Wise-Voice', 'Other', False),   # quest item
+                                    (2001, 'Coconut Wine', 'Other', False),
+                                    (1003, 'Celestial Jade Lotus Pill', 'Other', False),         # a stat pill: named only
+                                    (99999, 'Item 99999', 'Other', False)):                      # not known: locked
+            self.assertEqual((wi.name(item), wi.category(item), wi.editable(item)), (name, cat, ok), item)
+        self.assertEqual(wi.info([1104])['1104'], {'name': 'Body-Warming Powder Formula', 'category': 'Formulas',
+                                                    'editable': False})
+
+    def test_table(self):
+        self.assertLessEqual(wi.EDITABLE, set(wi.CATEGORIES))
+        self.assertNotIn('Formulas', wi.EDITABLE)
+        self.assertNotIn('Key items', wi.EDITABLE)
+        self.assertNotIn('Other', wi.EDITABLE)
+        for item, (name, cat) in wi.ITEMS.items():
+            self.assertIn(cat, wi.CATEGORIES, item)
+            self.assertTrue(isinstance(name, str) and name.strip(), item)
+        self.assertGreaterEqual(len(wi.ITEMS), 600)
+
+    def test_a_locked_item_at_its_own_count_is_fine(self):
+        self.assertEqual(we.check(values(), {'items': {'1104': 1}, 'will': 1}), {'will': 1})
 
 
 class Edit(unittest.TestCase):
@@ -100,8 +135,8 @@ class Edit(unittest.TestCase):
                 self.assertEqual(v[k], val, changes)
             self.assertTrue(all(v['checks'].values()), changes)
             self.assert_only(raw, new)
-        v = values(edited({'items': {'2001': 40}, 'statPills': {'1003': 9, '1157': 0}}, raw))
-        self.assertEqual(v['items'], [{'id': 1104, 'count': 1, 'stored': 0}, {'id': 2001, 'count': 40, 'stored': 4}])
+        v = values(edited({'items': {'2204': 40}, 'statPills': {'1003': 9, '1157': 0}}, raw))
+        self.assertEqual(v['items'], [{'id': 1104, 'count': 1, 'stored': 0}, {'id': 2204, 'count': 40, 'stored': 4}])
         self.assertEqual(v['statPills'], [{'id': 1003, 'used': 9}, {'id': 1157, 'used': 0}])   # the record stays
         self.assertEqual(v['spirits'], values(raw)['spirits'])
 
@@ -129,7 +164,7 @@ class Edit(unittest.TestCase):
     def test_odd_bytes_elsewhere_survive(self):
         odd = b'\x08\x80\x00' + f_int(999, 5) + f_len(77, b'\x00\xff')
         raw = save_file(archive(extra=odd))
-        new = edited({'will': 1, 'level': 100, 'items': {'1104': 2}}, raw)
+        new = edited({'will': 1, 'level': 100, 'items': {'2204': 2}}, raw)
         self.assertTrue(wf.unpack(new).archive.endswith(odd))
         self.assert_only(raw, new)
 
@@ -225,6 +260,11 @@ class Endpoints(unittest.TestCase):
         code, _, body = request('GET', '/api/wukong/values?file=sdimg_ArchiveSaveFile1&download=' + DL)
         self.assertEqual(json.loads(body)['edited']['values']['will'], 999)
         self.assertEqual(json.loads(body)['statPillInfo']['1003'], {'stat': 'Max Health', 'each': 60})
+        info = json.loads(body)['itemInfo']                  # every item and stat pill in the save, named
+        self.assertEqual(sorted(info), ['1003', '1104', '1157', '2204'])
+        self.assertEqual(info['2204'], {'name': 'Body-Warming Powder', 'category': 'Medicines', 'editable': True})
+        self.assertEqual(info['1003']['name'], 'Celestial Jade Lotus Pill')
+        self.assertEqual(json.loads(body)['categories'], wi.CATEGORIES)
         # the next edit is made from the downloaded save again: Will goes back, sparks change
         code, got = self.post('/api/wukong/edit', {'file': 'sdimg_ArchiveSaveFile1', 'download': DL, 'changes': {'sparks': 4}})
         self.assertEqual((got['edited']['values']['will'], got['edited']['values']['sparks']), (77913, 4))
@@ -243,6 +283,7 @@ class Endpoints(unittest.TestCase):
         for body, code_word in (({'file': 'sdimg_ArchiveSaveFile1', 'download': DL, 'changes': {'level': 400}}, 'out_of_range'),
                                 ({'file': 'sdimg_ArchiveSaveFile1', 'download': DL, 'changes': {}}, 'no_changes'),
                                 ({'file': 'sdimg_ArchiveSaveFile1', 'download': DL, 'changes': {'items': {'5': 1}}}, 'not_in_save'),
+                                ({'file': 'sdimg_ArchiveSaveFile1', 'download': DL, 'changes': {'items': {'1104': 3}}}, 'not_editable'),
                                 ({'file': '../orig', 'download': DL, 'changes': {'will': 1}}, 'no_slot'),
                                 ({'file': 'sdimg_ArchiveSaveFile1', 'download': 'AABBCCDDEEFF/20000101-000000', 'changes': {'will': 1}}, 'no_slot'),
                                 ({'file': 'sdimg_ArchiveSaveFile1', 'changes': {'will': 1}}, 'no_slot')):     # no download open
@@ -265,6 +306,9 @@ class Endpoints(unittest.TestCase):
             self.assertIn(word, js)
         for id_ in ('btn-edit-save', 'btn-edit-reset', 'edit-export', 'pills-body', 'items-body', 'edit-status'):
             self.assertIn('id="%s"' % id_, html)
+        for word in ('r.itemInfo', 'r.categories', 'not_editable', "'locked'"):      # names shown, locked rows locked
+            self.assertIn(word, js)
+        self.assertNotIn('names come later', js)
         self.assertIn('nothing is sent to your PS5', html)
 
 
@@ -273,7 +317,8 @@ class RealSave(unittest.TestCase):
     def test_real_save_edits(self):
         raw = Path(os.environ['WSE_REAL_SAVE']).read_bytes()
         v = values(raw)
-        item = v['items'][0]
+        item = next(x for x in v['items'] if wi.editable(x['id']))
+        self.assertTrue(all(wi.name(x['id']) for x in v['items']))
         for changes in ({'will': 500000}, {'level': 80, 'sparks': 20},
                         {'statPills': {str(p['id']): p['used'] + 1 for p in v['statPills']}},
                         {'items': {str(item['id']): item['count'] + 1}}, {'level': 342, 'will': 0, 'sparks': 0}):
