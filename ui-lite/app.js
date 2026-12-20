@@ -700,5 +700,27 @@
     } catch (e) { text('credits-text', 'NOTICE and CREDITS.md are in the app’s folder.'); }
   });
 
+  // the player's own pictures (GET /api/wukong/theme, engine/wukongtheme.py): one in the header, the others on the
+  // bands between the steps. The app ships none: they are what the player put in the data folder's theme/ folder.
+  async function theme() {
+    let r;
+    try { r = await api('/api/wukong/theme'); } catch (e) { return; }
+    const pics = (r.pictures || []).map((n) => '/api/wukong/theme/picture?name=' + encodeURIComponent(n));
+    text('theme-hint', pics.length
+      ? `Pictures: ${pics.length} from ${r.folder}`
+      : `Add your own Wukong pictures (for example your PS5 screenshots): put .jpg, .png or .webp files in ${r.folder}, then reload this page.`);
+    if (!pics.length) return;
+    const start = Math.floor(Math.random() * pics.length);
+    const pick = (i) => pics[(start + i) % pics.length];
+    const hero = $('hero');
+    hero.classList.add('photo');
+    hero.style.backgroundImage = `linear-gradient(90deg, rgba(18,14,10,.94) 0%, rgba(18,14,10,.72) 45%, rgba(18,14,10,.15) 100%), url("${pick(0)}")`;
+    document.querySelectorAll('.band').forEach((b, i) => {
+      b.style.backgroundImage = `linear-gradient(0deg, rgba(18,14,10,.55), rgba(18,14,10,0) 60%), url("${pick(i + 1)}")`;
+      b.hidden = false;
+    });
+  }
+
+  theme();
   poll();
 })();

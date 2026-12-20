@@ -201,7 +201,7 @@ def tracked(*paths):
 
 class NoGtaArtLeft(unittest.TestCase):
     PICTURES = ('.webp', '.png', '.jpg', '.jpeg', '.gif', '.bmp', '.avif', '.svg', '.ico', '.icns')
-    OURS = {'assets/icon.svg', 'assets/icon.ico', 'assets/icon.icns', 'ui-lite/icon.svg',
+    OURS = {'assets/icon.svg', 'assets/icon.ico', 'assets/icon.icns', 'ui-lite/icon.svg', 'ui-lite/hero.svg',
             'desktop/windows/src/WukongSaveEditor.Desktop/Assets/app.ico',
             'desktop/windows/src/WukongSaveEditor.Desktop/Assets/icon-256.png'} | {
             'assets/icon-%d.png' % n for n in (16, 32, 48, 64, 128, 256, 512)} | {

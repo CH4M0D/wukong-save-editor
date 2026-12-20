@@ -11,7 +11,7 @@
 <script src="app.js" defer></script>
 </head>
 <body>
-<header>
+<header id="hero">
   <h1><img class="logo" src="icon.svg" alt="" width="34" height="34">Wukong Save Editor</h1>
   <p class="sub">Black Myth: Wukong saves on PS5 · <span id="version"></span></p>
   <p class="note">You edit a copy. The downloaded save stays untouched on this PC.</p>
@@ -75,6 +75,7 @@
   </section>
 
   <section id="s-saves" hidden>
+    <div class="band" hidden></div>
     <h2><span class="n">4</span> Your saves</h2>
     <p class="hint" id="saves-meta"></p>
     <table>
@@ -111,6 +112,7 @@
   </section>
 
   <section id="s-values" hidden>
+    <div class="band" hidden></div>
     <h2 id="values-title"></h2>
     <p class="hint">Edits go to a copy, and nothing is sent to your PS5 from here. Health, stamina and mana come from
       level and stat pills.</p>
@@ -147,6 +149,7 @@
   </section>
 
   <section id="s-send" hidden>
+    <div class="band" hidden></div>
     <h2><span class="n">5</span> Send it back to the PS5</h2>
     <p class="hint">Same slot in both lists: its edits go back into it. Other slots go back as downloaded.</p>
     <div class="row">
@@ -197,6 +200,7 @@
     <p>Everyone Save Garage credits, as listed in its NOTICE and CREDITS.md:</p>
     <pre id="credits-text">Loading…</pre>
   </details>
+  <p class="hint" id="theme-hint"></p>
   <p class="row"><button id="btn-quit" class="ghost" hidden>Quit</button></p>
 </footer>
 

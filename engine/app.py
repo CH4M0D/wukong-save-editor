@@ -29,6 +29,7 @@ import wukongformat                         # Wukong Save Editor: the save file'
 import wukongedit                           # Wukong Save Editor: edits, written to a copy (Phase 4)
 import wukongsend                           # Wukong Save Editor: a save's progress into another slot (Phase 5)
 import wukongitems                          # Wukong Save Editor: item names and types, for the edit page
+import wukongtheme                          # Wukong Save Editor: the player's own pictures on the page
 
 MAX_RECOVERY = 32 * 1024 * 1024
 # secapp-160: the largest request body taken at all (the biggest upload is encsave.MAX_UPLOAD, 192 MiB), and the largest
@@ -6154,6 +6155,7 @@ WUKONG_API = frozenset((
     '/api/wukong/edit', '/api/wukong/edit/reset', '/api/wukong/edit/export',
     '/api/wukong/copy-to-slot', '/api/wukong/send-check',
     '/api/key-check',                   # 1.0.2: whether GarlicSaves can give the transfer keys, before the PS5 step
+    '/api/wukong/theme', '/api/wukong/theme/picture',
 ))
 
 
@@ -10927,6 +10929,13 @@ class H(BaseHTTPRequestHandler):
             return self._send(code, answer)
         if path == '/api/wukong/downloads':            # Wukong Save Editor, Phase 3: the downloads kept here (no PS5 needed)
             return self._send(200, {'downloads': wukong_downloads()})
+        if path == '/api/wukong/theme':                # Wukong Save Editor: the player's own pictures (engine/wukongtheme.py)
+            return self._send(200, wukongtheme.pictures(DATA))
+        if path == '/api/wukong/theme/picture':
+            got = wukongtheme.read(DATA, (parse_qs(url.query).get('name') or [''])[0])
+            if got is None:
+                return self._send(404, {'error': 'no_picture'})
+            return self._send(200, raw=got[0], ctype=got[1], headers={'Cache-Control': 'private, max-age=3600'})
         if path == '/api/wukong/send-check':           # Wukong Save Editor, Phase 5: what would go back, image by image
             try:
                 return self._send(200, wukong_send_check())
