@@ -84,6 +84,8 @@ page uses to `WUKONG_API`, or it is refused (a test checks the page against it).
   {"slot": ...}`; encrypting is upstream's `POST /api/send-prep`; sending is upstream's `/api/upload` (refused if
   `brand.SEND_TO_PS5` is ever switched off). A slot copied into before is a known spare (may be written over again);
   a slot copied from is the real save, never written over (`wukong_spares`, `protected_save`).
+- `engine/wukongitems.py`: item names and types for the edit page (`itemInfo` in `/api/wukong/values`); only
+  `EDITABLE` types can be changed, recipes, key/story items and unknown IDs are locked (`not_editable`).
 - `ui-lite/`: the small page the engine serves (no images, no 3D). `ui/` is upstream's GTA page, no longer served,
   its pictures deleted (Phase 1b). Our icon: `assets/icon.svg` (PNGs, `.ico`, `.icns` rendered from it), `ui-lite/icon.svg`.
 - `tests/test_wse_brand.py`: guards the fork's identity, switches and attribution. `tests/test_wse_phase2.py`: Phase 2.

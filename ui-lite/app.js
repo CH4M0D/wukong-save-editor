@@ -322,10 +322,13 @@
   let shown = null;             // {file, download, r}: the save in the panel
   const EDIT_ERRORS = {
     out_of_range: 'A value is outside what the game allows', bad_value: 'A value isn’t a whole number',
-    not_in_save: 'That item isn’t in the save', no_changes: 'Nothing differs from the save as downloaded',
+    not_in_save: 'That item isn’t in the save', not_editable: 'That item is locked: recipes and story items can’t be changed', no_changes: 'Nothing differs from the save as downloaded',
     verify_failed: 'The edited copy didn’t pass its checks, so it wasn’t saved. Please tell the developer',
     bad_source: 'This save’s checksum is wrong, so it isn’t edited', no_slot: 'That save isn’t on this computer any more',
   };
+  const CATEGORY_TEXT = { Medicines: 'Medicines', Ingredients: 'Herbs (ingredients)', Materials: 'Materials',
+    Soaks: 'Soaks (for wine)', Seeds: 'Seeds', Formulas: 'Formulas (recipes)', 'Key items': 'Key and story items',
+    Other: 'Other' };
   function numInput(id, value, min, max, original) {
     const i = el('input', { type: 'number', className: 'num', id, value: String(value), min: String(min), max: String(max), step: '1' });
     i.dataset.original = String(original);
@@ -383,21 +386,39 @@
     text('values-checks', bad.length ? 'Warning: ' + bad.join('; ') + '. Please send the report to the developer.'
       : 'Checks passed: the checksum matches, and the EXP matches the level.');
     const curPills = Object.fromEntries((cur.statPills || []).map((p) => [p.id, p.used]));
+    const names = r.itemInfo || {};
+    const nameCell = (id) => el('td', { className: 'name' }, [(names[id] || {}).name || `Item ${id}`, ' ',
+      el('span', { className: 'idtag', textContent: '#' + id })]);
     $('pills-body').replaceChildren(...(v.statPills || []).map((p) => {
       const info = (r.statPillInfo || {})[p.id];
       const raises = info ? info.stat + (info.each ? ` (+${info.each} each)` : '') : 'not known yet';
       const i = numInput('ed-pill-' + p.id, curPills[p.id], lim.pill[0], lim.pill[1], p.used);
       i.dataset.pill = p.id;
-      return el('tr', {}, [el('td', { className: 'mono', textContent: p.id }), el('td', { textContent: raises }),
+      return el('tr', {}, [nameCell(p.id), el('td', { className: 'name', textContent: raises }),
         el('td', { textContent: fmtNum(p.used) }), el('td', {}, [i])]);
     }));
+    // items grouped by type (r.categories, in order); recipes, story items and unknown ones are shown but locked
     const curItems = Object.fromEntries((cur.items || []).map((x) => [x.id, x.count]));
-    text('items-title', `Items (${(v.items || []).length}, by ID; names come later)`);
-    $('items-body').replaceChildren(...(v.items || []).map((x) => {
-      const i = numInput('ed-item-' + x.id, curItems[x.id], lim.item[0], Math.max(lim.item[1], x.count), x.count);
-      i.dataset.item = x.id;
-      return el('tr', {}, [el('td', { className: 'mono', textContent: x.id }), el('td', { textContent: fmtNum(x.count) }),
-        el('td', { textContent: fmtNum(x.stored) }), el('td', {}, [i])]);
+    const items = v.items || [];
+    const groups = (r.categories || []).map((c) => [c, items.filter((x) => ((names[x.id] || {}).category || 'Other') === c)])
+      .filter(([, list]) => list.length);
+    const locked = items.filter((x) => !(names[x.id] || {}).editable).length;
+    text('items-title', `Items (${items.length}: ${items.length - locked} you can change, ${locked} locked)`);
+    $('items-body').replaceChildren(...groups.flatMap(([c, list]) => {
+      const open = (names[list[0].id] || {}).editable;
+      const head = el('tr', { className: 'group' }, [el('th', { colSpan: 4,
+        textContent: `${CATEGORY_TEXT[c] || c} (${list.length})` + (open ? '' : ': locked') })]);
+      return [head, ...list.map((x) => {
+        let edit;
+        if (open) {
+          edit = numInput('ed-item-' + x.id, curItems[x.id], lim.item[0], Math.max(lim.item[1], x.count), x.count);
+          edit.dataset.item = x.id;
+        } else {
+          edit = el('span', { className: 'hint', textContent: 'locked' });
+        }
+        return el('tr', {}, [nameCell(x.id), el('td', { textContent: fmtNum(x.count) }),
+          el('td', { textContent: fmtNum(x.stored) }), el('td', {}, [edit])]);
+      })];
     }));
     const ed = r.edited;
     text('edit-status', ed ? `Edited copy saved ${new Date(ed.madeAt * 1000).toLocaleString()}. Changed: ${Object.keys(ed.changes || {}).join(', ')}.`
