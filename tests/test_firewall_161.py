@@ -31,9 +31,9 @@ QUEBZ = r'C:\Users\Player\AppData\Local\Programs\Save Garage\app\python\python.e
 PUBLIC = [{'alias': 'Ethernet 2', 'category': 'Public'}, {'alias': 'Wi-Fi 2', 'category': 'Public'}]
 
 # the elevated add of 1.59.5 for the reporter's path (before secapp-160): 1.60.0 and 1.61.0 hand over the same script
-ADD_1595 = ("$p = '%s'; try { New-NetFirewallRule -DisplayName 'Save Garage PS5 TCP 1004-1005' -Direction Inbound -Action "
+ADD_1595 = ("$p = '%s'; try { New-NetFirewallRule -DisplayName 'Wukong Save Editor PS5 TCP 1004-1005' -Direction Inbound -Action "
             "Allow -Program $p -Profile Private -Protocol TCP -LocalPort 1004-1005 -RemoteAddress LocalSubnet -Enabled True "
-            "-ErrorAction Stop | Out-Null; New-NetFirewallRule -DisplayName 'Save Garage PS5 UDP 1006' -Direction Inbound "
+            "-ErrorAction Stop | Out-Null; New-NetFirewallRule -DisplayName 'Wukong Save Editor PS5 UDP 1006' -Direction Inbound "
             "-Action Allow -Program $p -Profile Private -Protocol UDP -LocalPort 1006 -RemoteAddress LocalSubnet -Enabled "
             "True -ErrorAction Stop | Out-Null } catch { exit 4 }; exit 0") % QUEBZ
 
@@ -104,7 +104,7 @@ class TheReport(Base):
 
 
 class Matching(Base):
-    def present(self, program, name='Save Garage PS5 TCP 1004-1005'):
+    def present(self, program, name=W.RULE_TCP):
         rules = [rule(name, 'TCP', '1004-1005', 'Private', program), rule(name + ' u', 'UDP', '1006', 'Private', program)]
         return W.status(QUEBZ, run=FakeWindows(rules))['missing']
 

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Lays out the Windows desktop app's folder:
 
-  <out>/Save Garage.exe        the desktop app (dotnet publish output)
+  <out>/Wukong Save Editor.exe        the desktop app (dotnet publish output)
   <out>/WebView2Loader.dll
   <out>/app/                   the engine, exactly the Windows release zip's app folder (python, engine, ui, vendor,
                                docs, build.json, ...), which the engine's in-app updater keeps up to date
 
-  assemble.py --shell <publish dir> --out <folder> --zip <SaveGarage-x.y.z-windows-x64.zip>
+  assemble.py --shell <publish dir> --out <folder> --zip <WukongSaveEditor-x.y.z-windows-x64.zip>
   assemble.py --shell <publish dir> --out <folder> --source <save-garage folder> [--cache <folder>] [--patch <file>]
 
 --zip takes app/ from a release zip as it is (its signed build.json included). --source builds app/ from a source
@@ -18,8 +18,8 @@ import argparse, hashlib, json, os, re, shutil, subprocess, sys, zipfile
 from pathlib import Path
 
 APP_FILES = ['engine', 'vendor', 'ui', 'docs', 'LICENSE', 'NOTICE', 'CREDITS.md', 'README.md', 'requirements.txt']
-SHELL_FILES = ['Save Garage.exe', 'WebView2Loader.dll']
-TOP = ['Start Save Garage.bat', 'README.txt']        # the zip's top-level items, as its build.json lists them
+SHELL_FILES = ['Wukong Save Editor.exe', 'WebView2Loader.dll']
+TOP = ['Start Wukong Save Editor.bat', 'README.txt']        # the zip's top-level items, as its build.json lists them
 
 
 def runtime_id(folder):
@@ -38,9 +38,9 @@ def from_zip(archive, app):
         n = 0
         for info in z.infolist():
             name = info.filename
-            if not name.startswith('SaveGarage/app/') or name.endswith('/'):
+            if not name.startswith('WukongSaveEditor/app/') or name.endswith('/'):
                 continue
-            rel = name[len('SaveGarage/app/'):]
+            rel = name[len('WukongSaveEditor/app/'):]
             if rel.startswith('/') or '..' in rel.split('/'):
                 raise SystemExit('unsafe name in the zip: ' + name)
             dest = app / rel

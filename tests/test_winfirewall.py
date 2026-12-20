@@ -160,7 +160,7 @@ class StatusAndAllow(unittest.TestCase):
         lines = re.findall(r'New-NetFirewallRule [^;]+', s)
         self.assertEqual(len(lines), 2)
         for line, proto, port in zip(lines, ('TCP', 'UDP'), ('1004-1005', '1006')):
-            self.assertTrue(line.startswith("New-NetFirewallRule -DisplayName 'Save Garage PS5 "))
+            self.assertTrue(line.startswith("New-NetFirewallRule -DisplayName '%s " % W.RULE_PREFIX))
             for part in ('-Direction Inbound', '-Action Allow', '-Program $p', '-Profile Private', '-RemoteAddress LocalSubnet',
                          '-Protocol ' + proto, '-LocalPort ' + port, '-ErrorAction Stop'):
                 self.assertIn(part, line)

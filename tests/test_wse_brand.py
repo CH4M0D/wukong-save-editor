@@ -6,7 +6,13 @@
 - Our own data folder, so the two apps never share a sign-in, a pairing, settings or a staged update.
 - The updater (it installs official Save Garage releases) never checks or installs anything.
 - Save Garage's hosted services (relay, backup, pool, waiting line) and the third-party Velocity failover are off.
-- The exact attribution line and the "unofficial" notice in the README, the footer and the Credits view."""
+- The exact attribution line and the "unofficial" notice in the README, the footer and the Credits view.
+
+Phase 1b (clean-up):
+- No GTA VI artwork and no Save Garage logo left in the tree; our own icon.
+- Save Garage's GTA VI features switched off in the engine (WUKONG_API), our page's API all answered.
+- The PS5 lists us as Wukong Save Editor when sending; the desktop app, installer, release workflow (no Save Garage
+  signing) and firewall rules carry our name; no Sponsor button."""
 import os
 import sys
 import unittest
@@ -163,8 +169,8 @@ class Attribution(unittest.TestCase):
 
 
 class NoGtaArtShown(unittest.TestCase):
-    """GTA VI artwork is Rockstar's (CLAUDE.md): not in the masthead or the Credits view. The files themselves go with
-    the GTA screens in Phase 1b."""
+    """GTA VI artwork is Rockstar's (CLAUDE.md): not in the masthead or the Credits view (Phase 1a); the files
+    themselves are gone since Phase 1b (NoGtaArtLeft)."""
 
     def test_masthead(self):
         html = (ROOT / 'ui' / 'index.html').read_text('utf-8')
@@ -180,6 +186,119 @@ class NoGtaArtShown(unittest.TestCase):
         self.assertIn("${NO_GTA_ART ? '' : `<img src=\"art/${kind}/", view)
         self.assertIn("${NO_GTA_ART ? '' : CREDIT_ART.map(", view)
         self.assertIn('ART.credits.weapons', view)                         # the credits themselves stay
+
+
+def tracked(*paths):
+    """The files git tracks under paths (the whole tree without), relative, with forward slashes."""
+    import subprocess
+    try:
+        out = subprocess.run(['git', 'ls-files', '--', *paths], cwd=ROOT, capture_output=True, text=True, check=True)
+    except (OSError, subprocess.CalledProcessError):
+        raise unittest.SkipTest('git is needed to list the tracked files')
+    return [f for f in out.stdout.splitlines() if (ROOT / f).exists()]
+
+
+class NoGtaArtLeft(unittest.TestCase):
+    PICTURES = ('.webp', '.png', '.jpg', '.jpeg', '.gif', '.bmp', '.avif', '.svg', '.ico', '.icns')
+    OURS = {'assets/icon.svg', 'assets/icon.ico', 'assets/icon.icns', 'ui-lite/icon.svg',
+            'desktop/windows/src/WukongSaveEditor.Desktop/Assets/app.ico',
+            'desktop/windows/src/WukongSaveEditor.Desktop/Assets/icon-256.png'} | {
+            'assets/icon-%d.png' % n for n in (16, 32, 48, 64, 128, 256, 512)}
+
+    def test_only_our_own_pictures(self):
+        pictures = {f for f in tracked() if f.lower().endswith(self.PICTURES) and not f.startswith('tests/')}
+        self.assertEqual(pictures - self.OURS, set())
+
+    def test_our_icon(self):
+        icon = (ROOT / 'assets' / 'icon.svg').read_text('utf-8')
+        self.assertIn("Wukong Save Editor icon (GPL-3.0, this project's own drawing)", icon)
+        self.assertEqual((ROOT / 'ui-lite' / 'icon.svg').read_text('utf-8'), icon)
+        self.assertEqual((ROOT / 'desktop/windows/src/WukongSaveEditor.Desktop/Assets/app.ico').read_bytes(),
+                         (ROOT / 'assets' / 'icon.ico').read_bytes())
+
+    def test_notice_says_so(self):
+        notice = (ROOT / 'NOTICE').read_text('utf-8')
+        self.assertIn('removed it\nall (Phase 1b, 20 Dec 2026): this copy contains no GTA VI artwork.', notice)
+        self.assertIn('ADDITIONAL TERMS (GNU General Public License version 3, section 7)', notice)   # terms kept
+
+
+class GtaFeaturesOff(unittest.TestCase):
+    def setUp(self):
+        import app
+        from test_wse_phase2 import request
+        self.app, self.request = app, request
+
+    def test_gta_api_refused(self):
+        for method, path in (('GET', '/api/xbox/status'), ('GET', '/api/vodka/status'), ('GET', '/api/platform/status'),
+                             ('GET', '/api/offline-backups'), ('POST', '/api/patch'), ('POST', '/api/local-open'),
+                             ('POST', '/api/garage/buildpreset-preview'), ('POST', '/api/xbox-cloud/start'),
+                             ('POST', '/api/outfit-art'), ('POST', '/api/local-enc/inspect')):
+            code, _, body = self.request(method, path, {})
+            self.assertEqual((code, body), (404, b'{"error": "not_in_this_build"}'), path)
+
+    def test_our_api_answered(self):
+        code, _, _ = self.request('GET', '/api/state')
+        self.assertEqual(code, 200)
+        code, _, body = self.request('POST', '/api/wukong/edit', {})
+        self.assertNotIn(b'not_in_this_build', body)
+
+    def test_page_uses_only_this_builds_api(self):
+        import re
+        js = (ROOT / 'ui-lite' / 'app.js').read_text('utf-8')
+        used = set(re.findall(r"""['`](/api/[a-zA-Z0-9/_-]+)""", js))
+        self.assertGreater(len(used), 20)
+        self.assertEqual(used - self.app.WUKONG_API, set())
+        for cs in (ROOT / 'desktop/windows/src/WukongSaveEditor.Desktop').glob('*.cs'):
+            self.assertEqual(set(re.findall(r'"(/api/[a-zA-Z0-9/_-]+)', cs.read_text('utf-8'))) - self.app.WUKONG_API,
+                             set(), cs.name)
+
+    def test_gta_build_keeps_everything(self):
+        with patch.object(brand, 'GAME', 'gta'):
+            self.assertTrue(self.app.in_this_build('/api/xbox/status'))
+        self.assertFalse(self.app.in_this_build('/api/xbox/status'))
+        self.assertTrue(self.app.in_this_build('/index.html'))
+
+
+class OurNameEverywhere(unittest.TestCase):
+    def test_ps5_lists_us_when_sending(self):
+        self.assertEqual(brand.TRANSFER_NAME, 'Wukong Save Editor')
+        name = brand.TRANSFER_NAME.encode('ascii')                 # vendor/poc dt_source: 1-32 printable ASCII
+        self.assertTrue(1 <= len(name) <= 32 and all(0x20 <= b < 0x7F for b in name))
+        src = (ROOT / 'engine' / 'app.py').read_text('utf-8')
+        self.assertIn('"DT_HOST_NAME": brand.TRANSFER_NAME,', src)
+        self.assertNotIn('"DT_HOST_NAME": "Save Garage"', src)
+        html = (ROOT / 'ui-lite' / 'index.html').read_text('utf-8')
+        self.assertIn('pick “Wukong Save Editor”', html)
+        self.assertIn('“Save Garage Pairing”', html)                 # pairing: fixed in vendor/poc, unchanged
+
+    def test_start_line(self):
+        self.assertEqual(brand.START_LINE, 'Wukong Save Editor running: ')
+        self.assertIn('print(brand.START_LINE + url, flush=True)', (ROOT / 'engine' / 'app.py').read_text('utf-8'))
+        watch = (ROOT / 'desktop/windows/src/WukongSaveEditor.Desktop/StartWatch.cs').read_text('utf-8')
+        self.assertIn('private const string Running = "Wukong Save Editor running: ";', watch)
+
+    def test_desktop_and_build_files_renamed(self):
+        import re
+        allowed = re.compile(r'SAVEGARAGE_[A-Z_]+|X-SaveGarage-Token')
+        for f in tracked('desktop', 'scripts', '.github'):
+            text = allowed.sub('', (ROOT / f).read_text('utf-8', errors='replace'))
+            self.assertNotIn('SaveGarage', text, f)
+            if f.startswith('desktop/'):                 # .github's templates name Save Garage only to say it isn't us
+                self.assertNotIn('Save Garage', text.replace('Save Garage\'s', '').replace('(Save Garage)', ''), f)
+        self.assertFalse((ROOT / '.github' / 'FUNDING.yml').exists())          # no Sponsor button
+        nsi = (ROOT / 'desktop/windows/installer/WukongSaveEditor.nsi').read_text('utf-8')
+        self.assertIn('!define SITE ""', nsi)
+        self.assertNotIn('"Publisher" "NotHGM"', nsi)
+        self.assertNotIn('Edit your GTA VI', nsi)
+        flow = (ROOT / '.github/workflows/windows-release.yml').read_text('utf-8')
+        self.assertNotIn('\n  sign:', flow)                     # Save Garage's SignPath signing: never reused
+        self.assertNotIn('SIGNPATH_API_TOKEN', flow)
+
+    def test_firewall_rules(self):
+        import winfirewall
+        self.assertTrue(winfirewall.RULE_TCP.startswith('Wukong Save Editor PS5 '))
+        self.assertTrue(winfirewall.RULE_UDP_PUBLIC.startswith('Wukong Save Editor PS5 '))
+        self.assertIn('Save Garage PS5', winfirewall.OLD_PREFIXES)    # rules made before Phase 1b still count
 
 
 if __name__ == '__main__':

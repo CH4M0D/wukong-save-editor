@@ -1,8 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-<!-- Wukong Save Editor placeholder icon (GPL-3.0, this project's own drawing): a staff across a ring. Replace in Phase 1b. -->
+<!-- Wukong Save Editor icon (GPL-3.0, this project's own drawing): a staff in front of a sun disc. -->
 <rect width="512" height="512" rx="114" fill="#1c1a14"/>
-<circle cx="256" cy="256" r="150" fill="none" stroke="#d9a441" stroke-width="28"/>
-<rect x="236" y="70" width="40" height="372" rx="20" fill="#e8d7b0" transform="rotate(45 256 256)"/>
-<rect x="236" y="70" width="40" height="44" rx="12" fill="#d9a441" transform="rotate(45 256 256)"/>
-<rect x="236" y="398" width="40" height="44" rx="12" fill="#d9a441" transform="rotate(45 256 256)"/>
+<circle cx="256" cy="256" r="148" fill="#d9a441"/>
+<g transform="rotate(45 256 256)">
+<rect x="234" y="52" width="44" height="408" rx="22" fill="#a3311f"/>
+<rect x="234" y="52" width="44" height="58" rx="14" fill="#f0c75e"/>
+<rect x="234" y="402" width="44" height="58" rx="14" fill="#f0c75e"/>
+</g>
 </svg>

@@ -70,6 +70,7 @@ class Designs(unittest.TestCase):
                      ('Gas Saver', 'dealer'), ('Vice City Narcos', 'schools'), ('Leonida Bass', 'specialty')):
             self.assertEqual(DESIGN[n][1], g, n)
 
+    @unittest.skip('Wukong Save Editor: the GTA VI pictures are removed (Phase 1b)')
     def test_a_picture_for_every_design(self):
         art = ROOT / 'ui' / 'art' / 'plates'
         self.assertEqual({p.stem for p in art.glob('*.webp')}, {d[0] for d in gpd.DESIGNS})
@@ -115,6 +116,7 @@ class Options(unittest.TestCase):
             elif d[3] in gm.ITEM:                                       # a bike word the catalogue lists unnamed
                 self.fail('car word of %s has an item' % d[0])
 
+    @unittest.skip('Wukong Save Editor: the GTA VI pictures are removed (Phase 1b)')
     def test_the_page_gets_names_groups_and_pictures(self):
         cat = garage.mod_catalogue([fl.hexid(J('comet7'))])
         self.assertEqual(len(cat['plates']), 94)

@@ -192,6 +192,7 @@ class Standout(unittest.TestCase):
                 with self.assertRaisesRegex(fl.FeatureError, '^invalid_standout$'):
                     g._standout_build(*GOLD, bad)
 
+    @unittest.skip('Wukong Save Editor: the GTA VI pictures are removed (Phase 1b)')
     def test_the_generator_gives_the_module(self):
         r = subprocess.run([sys.executable, '-I', str(ROOT / 'scripts' / 'gen_standoutdata.py'), '--refresh', '--check'],
                            capture_output=True, text=True, timeout=300)
@@ -199,6 +200,7 @@ class Standout(unittest.TestCase):
         text = (ROOT / 'engine' / 'standoutdata.py').read_text(encoding='utf-8')
         self.assertNotIn("'hex'", text)                               # hashes only, no raw record bytes
 
+    @unittest.skip('Wukong Save Editor: the GTA VI pictures are removed (Phase 1b)')
     def test_captures(self):
         art = ROOT / 'ui' / 'art' / 'standouts'
         names = {'%08x-%08x.webp' % k for k in standout.RECIPES}
@@ -209,6 +211,7 @@ class Standout(unittest.TestCase):
         # 53 captures on disk, less the two wrong-facing ones that are not offered (GitHub #228)
         self.assertEqual(sum(1 for x in rows.values() if x), 53 - len(standout.WRONG_FACING_CAPTURES))
 
+    @unittest.skip('Wukong Save Editor: the GTA VI pictures are removed (Phase 1b)')
     def test_wrong_facing_captures_fall_back_to_the_render(self):
         # The two captures shot from the car's right (GitHub #228): their files are on disk, but picture() returns None
         # so the Garage shows the correctly oriented carpics render instead of the mirrored photo.

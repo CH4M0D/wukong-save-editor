@@ -62,8 +62,12 @@ from pathlib import Path
 
 # the two rules, by name: the TCP one has the name the Help's PowerShell command used since 1.37.2, so a player who ran
 # that already has it
-RULE_TCP = 'Save Garage PS5 TCP 1004-1005'
-RULE_UDP = 'Save Garage PS5 UDP 1006'
+# Wukong Save Editor (Phase 1b): the rules carry our name. Rules named by earlier versions of this app (and by Save
+# Garage itself), 'Save Garage PS5 ...', are still recognised as ours (OLD_PREFIXES), so a working rule stays working.
+RULE_PREFIX = 'Wukong Save Editor PS5'
+OLD_PREFIXES = ('Save Garage PS5',)
+RULE_TCP = RULE_PREFIX + ' TCP 1004-1005'
+RULE_UDP = RULE_PREFIX + ' UDP 1006'
 RULE_TCP_PUBLIC = RULE_TCP + ' Public'            # the same two for Public networks, only when the player asks for them
 RULE_UDP_PUBLIC = RULE_UDP + ' Public'
 MAX_DISABLE = 24                                  # rule Names per elevated run (they go on its command line)
@@ -207,7 +211,7 @@ def _same_file(a, b):
 
 
 # the programs a Save Garage rule (or one a player adds by hand) names: the bundled Python, or the packaged executable
-OUR_PROGRAMS = ('python.exe', 'pythonw.exe', 'savegarage.exe')
+OUR_PROGRAMS = ('python.exe', 'pythonw.exe', 'savegarage.exe', 'wukong save editor.exe')
 
 
 def _ours_elsewhere(rule, program):
@@ -218,7 +222,7 @@ def _ours_elsewhere(rule, program):
         return False
     name = str(rule.get('name') or '')
     base = _norm_path(rule.get('program')).rsplit('\\', 1)[-1]
-    return name.startswith('Save Garage PS5') or base in OUR_PROGRAMS
+    return name.startswith((RULE_PREFIX,) + OLD_PREFIXES) or base in OUR_PROGRAMS
 
 
 # 1.60.0 (Discord, a PS5 that never listed Save Garage, even on a phone hotspot, until the player turned "sharing" on):
@@ -411,7 +415,7 @@ def evaluate(raw, program):
     ours = [{'name': str(r.get('name') or ''), 'profile': str(r.get('profile') or 'Any'), 'protocol': str(r.get('protocol') or 'Any'),
              'port': str(r.get('port') or 'Any'), 'program': str(r.get('program') or 'Any').strip().strip('"') or 'Any',
              'action': str(r.get('action') or '')}
-            for r in rules if str(r.get('name') or '').startswith('Save Garage PS5')][:8]
+            for r in rules if str(r.get('name') or '').startswith((RULE_PREFIX,) + OLD_PREFIXES)][:8]
     return {'sharingOff': sharing_off(rules, in_use, firewall_on, local_off),'supported': True, 'checked': True, 'firewallOn': firewall_on, 'program': str(program),
             'needed': ['%s %d' % x for x in NEEDED], 'elsewhere': elsewhere,
             'localRulesOff': local_off, 'rulesRead': rules_read, 'rulesError': rules_error[:300], 'ourRules': ours,
