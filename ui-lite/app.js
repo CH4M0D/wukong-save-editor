@@ -294,44 +294,130 @@
     ])));
   }
 
-  // Phase 3: what a decrypted game save holds, read-only (GET /api/wukong/values, engine/wukongformat.py)
+  // Phases 3-4: what a decrypted game save holds (GET /api/wukong/values, engine/wukongformat.py), and its edits, saved
+  // to a copy beside the download (POST /api/wukong/edit, engine/wukongedit.py). Nothing here sends anything to the PS5.
   function fmtNum(n) { return n == null ? '' : Number(n).toLocaleString(); }
   function fmtHours(sec) { return sec == null ? '' : `${Math.floor(sec / 3600)} h ${Math.floor(sec % 3600 / 60)} min`; }
+  let shown = null;             // {file, download, r}: the save in the panel
+  const EDIT_ERRORS = {
+    out_of_range: 'A value is outside what the game allows', bad_value: 'A value isn’t a whole number',
+    not_in_save: 'That item isn’t in the save', no_changes: 'Nothing differs from the save as downloaded',
+    verify_failed: 'The edited copy didn’t pass its checks, so it wasn’t saved. Please tell the developer',
+    bad_source: 'This save’s checksum is wrong, so it isn’t edited', no_slot: 'That save isn’t on this computer any more',
+  };
+  function numInput(id, value, min, max, original) {
+    const i = el('input', { type: 'number', className: 'num', id, value: String(value), min: String(min), max: String(max), step: '1' });
+    i.dataset.original = String(original);
+    const mark = () => i.classList.toggle('changed', i.value !== String(original));
+    i.addEventListener('input', mark); mark();
+    return i;
+  }
+  function maxXp(lim, level) { return level >= 1 && level < lim.level[1] ? lim.xpToNext[level - 1] - 1 : 0; }
+
   async function showValues(file, download) {
     const r = await api('/api/wukong/values?file=' + encodeURIComponent(file) +
       (download ? '&download=' + encodeURIComponent(download) : ''));
-    const v = r.values, h = v.header || {}, c = v.checks || {};
+    shown = { file, download, r };
+    renderValues();
+    show('s-values', true);
+    $('s-values').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function renderValues() {
+    const { r, download } = shown;
+    const v = r.values, e = r.edited && r.edited.values, cur = e || v, lim = r.limits, h = v.header || {}, c = v.checks || {};
     const unlocked = (v.relics || []).reduce((n, x) => n + x.unlocked, 0);
+    const inp = {
+      level: numInput('ed-level', cur.level, lim.level[0], lim.level[1], v.level),
+      xp: numInput('ed-xp', cur.xp, 0, maxXp(lim, cur.level), v.xp),
+      sparks: numInput('ed-sparks', cur.sparks, lim.sparks[0], lim.sparks[1], v.sparks),
+      will: numInput('ed-will', cur.will, lim.will[0], lim.will[1], v.will),
+    };
+    inp.level.addEventListener('input', () => {      // a lower level holds less EXP: lowered with it, as the engine does
+      const m = maxXp(lim, Number(inp.level.value));
+      inp.xp.max = String(m);
+      if (Number(inp.xp.value) > m) { inp.xp.value = String(m); inp.xp.dispatchEvent(new Event('input')); }
+    });
     const rows = [
-      ['Level', fmtNum(v.level)],
-      ['Will', fmtNum(v.will)],
-      ['Sparks (not spent yet)', fmtNum(v.sparks)],
-      ['EXP in this level', fmtNum(v.xp)],
-      ['EXP in total', fmtNum(v.xpTotal)],
+      ['Level', fmtNum(v.level), inp.level],
+      ['EXP in this level', fmtNum(v.xp), inp.xp],
+      ['EXP in total', fmtNum(v.xpTotal), e ? fmtNum(e.xpTotal) + ' (set to match the level)' : 'set to match the level'],
+      ['Sparks (not spent yet)', fmtNum(v.sparks), inp.sparks],
+      ['Will', fmtNum(v.will), inp.will],
       ['Playthrough', v.playthrough > 1 ? `New Game+ ${v.playthrough - 1}` : 'First playthrough'],
       ['Play time', fmtHours(v.playSeconds)],
-      ['Stat pills used', (v.statPills || []).map((p) => `${p.id} × ${p.used}`).join(', ') || 'none'],
       ['Spirits', fmtNum((v.spirits || []).length)],
       ['Relics found', `${(v.relics || []).length} (${unlocked} upgrades unlocked)`],
       ['Talents learned', fmtNum((v.talents || []).length)],
-      ['Items', fmtNum((v.items || []).length)],
       ['Last saved', h.savedAt ? new Date(h.savedAt * 1000).toLocaleString() : ''],
       ['Game build', `${h.buildSaved} (save created on build ${h.buildCreated})`],
     ];
-    text('values-title', 'What ' + r.label + ' holds' + (download ? ` (download from ${dateText(download.split('/')[1])})` : ''));
-    $('values-body').replaceChildren(...rows.map(([k, val]) => el('tr', {}, [el('th', { textContent: k }), el('td', { textContent: val })])));
+    text('values-title', r.label + (download ? ` · download from ${dateText(download.split('/')[1])}` : ''));
+    $('values-body').replaceChildren(...rows.map(([k, a, b]) => el('tr', {}, [
+      el('th', { textContent: k }), el('td', { textContent: a }), b instanceof Node ? el('td', {}, [b]) : el('td', { textContent: b || '' }),
+    ])));
     const bad = [['checksum', 'the checksum doesn’t match'], ['levelInRange', 'the level is outside 1–342'],
       ['xpMatchesLevel', 'the EXP doesn’t match the level'], ['xpBelowNext', 'the EXP is above this level’s']]
       .filter(([k]) => !c[k]).map(([, t]) => t);
     text('values-checks', bad.length ? 'Warning: ' + bad.join('; ') + '. Please send the report to the developer.'
       : 'Checks passed: the checksum matches, and the EXP matches the level.');
+    const curPills = Object.fromEntries((cur.statPills || []).map((p) => [p.id, p.used]));
+    $('pills-body').replaceChildren(...(v.statPills || []).map((p) => {
+      const info = (r.statPillInfo || {})[p.id];
+      const raises = info ? info.stat + (info.each ? ` (+${info.each} each)` : '') : 'not known yet';
+      const i = numInput('ed-pill-' + p.id, curPills[p.id], lim.pill[0], lim.pill[1], p.used);
+      i.dataset.pill = p.id;
+      return el('tr', {}, [el('td', { className: 'mono', textContent: p.id }), el('td', { textContent: raises }),
+        el('td', { textContent: fmtNum(p.used) }), el('td', {}, [i])]);
+    }));
+    const curItems = Object.fromEntries((cur.items || []).map((x) => [x.id, x.count]));
     text('items-title', `Items (${(v.items || []).length}, by ID; names come later)`);
-    $('items-body').replaceChildren(...(v.items || []).map((x) => el('tr', {}, [
-      el('td', { className: 'mono', textContent: x.id }), el('td', { textContent: fmtNum(x.count) }), el('td', { textContent: fmtNum(x.stored) }),
-    ])));
-    show('s-values', true);
-    $('s-values').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    $('items-body').replaceChildren(...(v.items || []).map((x) => {
+      const i = numInput('ed-item-' + x.id, curItems[x.id], lim.item[0], Math.max(lim.item[1], x.count), x.count);
+      i.dataset.item = x.id;
+      return el('tr', {}, [el('td', { className: 'mono', textContent: x.id }), el('td', { textContent: fmtNum(x.count) }),
+        el('td', { textContent: fmtNum(x.stored) }), el('td', {}, [i])]);
+    }));
+    const ed = r.edited;
+    text('edit-status', ed ? `Edited copy saved ${new Date(ed.madeAt * 1000).toLocaleString()}. Changed: ${Object.keys(ed.changes || {}).join(', ')}.`
+      : 'No edits yet.');
+    show('btn-edit-reset', !!ed);
+    const a = $('edit-export');
+    show(a, !!ed);
+    a.href = '/api/wukong/edit/export?file=' + encodeURIComponent(shown.file) + (download ? '&download=' + encodeURIComponent(download) : '');
+    show('edit-error', false);
   }
+
+  function editChanges() {
+    const v = shown.r.values, out = {};
+    const n = (id) => { const x = $(id).value.trim(); return x === '' ? NaN : Number(x); };
+    for (const k of ['level', 'xp', 'sparks', 'will']) {
+      const val = n('ed-' + k);
+      if (!Number.isInteger(val)) throw new Error(`“${k}” must be a whole number.`);
+      out[k] = val;
+    }
+    out.statPills = {}; out.items = {};
+    for (const i of $('pills-body').querySelectorAll('input')) out.statPills[i.dataset.pill] = Number(i.value);
+    for (const i of $('items-body').querySelectorAll('input')) out.items[i.dataset.item] = Number(i.value);
+    // the engine keeps only what differs from the save as downloaded; whole edits each time (not added to the last)
+    for (const [k, list, f] of [['statPills', v.statPills, 'used'], ['items', v.items, 'count']]) {
+      for (const x of list) if (out[k][x.id] === x[f]) delete out[k][x.id];
+    }
+    return out;
+  }
+  async function editAction(fn) {
+    if (busy) return;
+    busy = true; show('edit-error', false);
+    $('btn-edit-save').disabled = $('btn-edit-reset').disabled = true;     // one save at a time
+    try { shown.r = await fn(); renderValues(); } catch (err) {
+      const m = err.code ? (EDIT_ERRORS[err.code] || errorText(err.code)) + (err.detail ? ` (${err.detail})` : '') : err.message;
+      text('edit-error', m); show('edit-error', true);
+    }
+    $('btn-edit-save').disabled = $('btn-edit-reset').disabled = false;
+    busy = false;
+  }
+  on('btn-edit-save', () => editAction(() => api('/api/wukong/edit', { file: shown.file, download: shown.download || null, changes: editChanges() })));
+  on('btn-edit-reset', () => editAction(() => api('/api/wukong/edit/reset', { file: shown.file, download: shown.download || null })));
 
   // downloads kept on this computer (GET /api/wukong/downloads), any PS5, read without the PS5; asked for at most every
   // 30 s and not while a job runs

@@ -26,6 +26,7 @@ import brand                                # Wukong Save Editor: name, data fol
 gtatitles = brand.titles_module()           # Wukong Save Editor: the game's title IDs (wukongtitles), same interface
 import wukongsave                           # Wukong Save Editor: the save's files, read-only (Phase 2)
 import wukongformat                         # Wukong Save Editor: the save file's layout and values (Phase 3)
+import wukongedit                           # Wukong Save Editor: edits, written to a copy (Phase 4)
 
 MAX_RECOVERY = 32 * 1024 * 1024
 # secapp-160: the largest request body taken at all (the biggest upload is encsave.MAX_UPLOAD, 192 MiB), and the largest
@@ -6060,27 +6061,77 @@ def wukong_downloads():
     return out
 
 
-def wukong_values(file, download=None):
-    """GET /api/wukong/values (Wukong Save Editor, Phase 3): what a decrypted game save holds, read-only, as (status,
-    answer). file: the save's image name (sdimg_ArchiveSaveFile1). download: an id from wukong_downloads(), read in
-    place without opening it; without it, the download open now. Leaves out the PSN name and account (wukongformat)."""
+def wukong_source(file, download=None):
+    """A decrypted game save, for the Wukong endpoints: (the download's folder, the save's main file) or a Fail.
+    file: the save's image name (sdimg_ArchiveSaveFile1). download: an id from wukong_downloads(), read in place without
+    opening it; without it, the download open now. The main file is in dec/, which nothing here writes to."""
+    file = file if isinstance(file, str) else ''
     if download:
-        path = offline_backups().get(download) if isinstance(download, str) else None
-        top = path / 'dec' / file if path is not None and SLOT_RE.fullmatch(file or '') else None
+        sess = offline_backups().get(download) if isinstance(download, str) else None
+        top = sess / 'dec' / file if sess is not None and SLOT_RE.fullmatch(file) else None
     else:
         slot = slot_by_file(file) if STATE['session'] else None
+        sess = Path(STATE['session']) if slot else None
         top = Path(slot['dir']) if slot and slot.get('dir') else None
     if top is None or not top.is_dir():
-        return 404, {'error': 'no_slot'}
+        raise Fail('no_slot')
     main = wukongsave.main_file(wukongsave.files(top))
     if not main:
-        return 409, {'error': 'no_save_file'}
+        raise Fail('no_save_file')
+    return sess, top / main['path']
+
+
+def wukong_values(file, download=None):
+    """GET /api/wukong/values (Wukong Save Editor, Phases 3-4): what a decrypted game save holds, read-only, as (status,
+    answer), and its edited copy when there is one (wukongedit). Leaves out the PSN name and account (wukongformat)."""
     try:
-        save = wukongformat.read_file(top / main['path'])
+        sess, path = wukong_source(file, download)
+        raw = path.read_bytes()
+        save = wukongformat.unpack(raw)
+    except Fail as e:
+        return (404 if e.code == 'no_slot' else 409), {'error': e.code}
     except (OSError, ValueError) as e:          # wukongformat.FormatError is a ValueError
         return 409, {'error': 'not_a_game_save', 'detail': scrub(str(e))}
+    edited = None
+    data, meta = wukongedit.load_edited(wukongedit.edits_folder(sess, file), raw)
+    if data is not None:
+        try:
+            edited = {'values': wukongformat.values(wukongformat.unpack(data)), 'madeAt': meta.get('madeAt'),
+                      'changes': meta.get('changes')}
+        except ValueError:
+            edited = None
     return 200, {'file': file, 'label': wukongsave.slot_label(file), 'download': download or None,
-                 'values': wukongformat.values(save)}
+                 'values': wukongformat.values(save), 'edited': edited, 'limits': wukongedit.limits(),
+                 'statPillInfo': {str(k): {'stat': s, 'each': n} for k, (s, n) in wukongedit.STAT_PILLS.items()}}
+
+
+def wukong_edit(body):
+    """POST /api/wukong/edit (Wukong Save Editor, Phase 4): {file, download?, changes} -> the edited copy written beside
+    the download (<download>/wukong-edits/<file>/), made from the save as downloaded each time, so the changes are the
+    whole edit, not added to an earlier one. Checked by wukongedit.verify before it is written. Sends nothing."""
+    body = body if isinstance(body, dict) else {}
+    file, download = body.get('file'), body.get('download')
+    sess, path = wukong_source(file, download)
+    try:
+        raw = path.read_bytes()
+        plan = wukongedit.check(wukongformat.values(wukongformat.unpack(raw)), body.get('changes'))
+        new = wukongedit.edit(raw, plan)
+    except wukongedit.EditError as e:
+        raise Fail(e.code, (e.field + ': ' + e.detail).strip(': '), field=e.field or None)
+    except ValueError as e:
+        raise Fail('not_a_game_save', scrub(str(e)))
+    wukongedit.save_edited(wukongedit.edits_folder(sess, file), raw, new, plan, brand.VERSION)
+    log('Edited copy of %s saved (%s); the downloaded save is unchanged and nothing was sent'
+        % (wukongsave.slot_label(file), ', '.join(sorted(plan))))
+    return wukong_values(file, download)[1]
+
+
+def wukong_edit_reset(body):
+    """POST /api/wukong/edit/reset: {file, download?} -> the edited copy removed; the downloaded save stays as it was."""
+    body = body if isinstance(body, dict) else {}
+    sess, _ = wukong_source(body.get('file'), body.get('download'))
+    wukongedit.remove_edited(wukongedit.edits_folder(sess, body.get('file')))
+    return wukong_values(body.get('file'), body.get('download'))[1]
 
 
 def job_download(reuse=False):
@@ -10735,6 +10786,21 @@ class H(BaseHTTPRequestHandler):
             return self._send(code, answer)
         if path == '/api/wukong/downloads':            # Wukong Save Editor, Phase 3: the downloads kept here (no PS5 needed)
             return self._send(200, {'downloads': wukong_downloads()})
+        if path == '/api/wukong/edit/export':          # Wukong Save Editor, Phase 4: the edited copy and the original, as a zip
+            q = parse_qs(url.query)
+            file, download = (q.get('file') or [''])[0], (q.get('download') or [None])[0]
+            try:
+                sess, src = wukong_source(file, download)
+                raw = src.read_bytes()
+            except Fail as e:
+                return self._send(404, {'error': e.code})
+            data, meta = wukongedit.load_edited(wukongedit.edits_folder(sess, file), raw)
+            if data is None:
+                return self._send(404, {'error': 'no_edits'})
+            label = wukongsave.slot_label(file)
+            fname = re.sub(r'[^A-Za-z0-9_.-]', '_', 'wukong-%s-edited-%s.zip' % (label, sess.name))
+            return self._send(200, raw=wukongedit.export_zip(label, raw, data, meta), ctype='application/zip',
+                              headers={'Content-Disposition': 'attachment; filename="%s"' % fname})
         if path == '/api/update/notes':                # the latest release's notes, as plain text, for the update prompt
             return self._send(200, UPDATER.notes())
         if path == '/api/state':
@@ -11304,6 +11370,10 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, winfirewall.disable_blocks(ids, FW_PROGRAM))
             if path == '/api/upload' and not brand.SEND_TO_PS5:
                 raise Fail('send_disabled')         # Wukong Save Editor: nothing goes to the PS5 before Phase 5 (CLAUDE.md)
+            if path == '/api/wukong/edit':          # Wukong Save Editor, Phase 4: edits written to a copy, nothing sent
+                return self._send(200, wukong_edit(body))
+            if path == '/api/wukong/edit/reset':
+                return self._send(200, wukong_edit_reset(body))
             if STATE.get('localEdit'):
                 xbox_multi = STATE.get('xboxCloudSession') and path in ('/api/patch-many', '/api/copy-edits')
                 if path not in ('/api/patch', '/api/preview', '/api/stunt-edits', '/api/cancel', '/api/quit', '/api/network',

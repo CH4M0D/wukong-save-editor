@@ -129,10 +129,24 @@ From the checks above, and the limits WukongMM and ltkien0105 tested in the game
 - Stat pills: only change pill types the save already has.
 - Never change header fields other than the checksum.
 
+**What `engine/wukongedit.py` does (Phase 4).**
+- Level 1–342.
+- EXP in the level up to the next level's need − 1 (0 at 342), lowered with the level.
+- Total EXP set to `level_start_exp(level) + Xp`.
+- Sparks 0–9,999 and Will 0–999,999,999.
+- Item counts 0–999 and stat pills 0–99, for records the save already has; nothing is added or removed.
+- A value of 0 is left out of the record, as the game itself writes it.
+- Every write is verified before it is kept.
+- Item and pill counts have no known in-game maximum here. Their limits are safe ones; going above what the game lets
+  you carry can stop you picking up more of that item.
+
 ## Open questions
 
 - ❓ Whether a PC save can replace a PS5 save. The layout is the same; header field 12 holds the platform account, and
   it isn't known whether the PS5 game checks it.
 - ❓ Item, pill and spirit names: the save holds only IDs. Names come from the game's tables (see the projects above);
   to be decided in Phase 4.
-- ❓ Whether Wukong on PS5 keeps more than one slot (`ArchiveSaveFile<n>`); the user's PS5 had only slot 1.
+- ✅ Wukong on PS5 keeps more than one slot (`ArchiveSaveFile<n>`): the user's New Game (20 Dec 2026) autosaved into a
+  new slot and left slot 1 alone. The new slot's image name is confirmed on the next download.
+- ❓ Whether a slot's save can be moved into another slot (slot 1's progress put in slot 2's image). Nothing in the
+  header known so far names the slot, but it is untested.

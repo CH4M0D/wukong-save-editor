@@ -14,7 +14,7 @@
 <header>
   <h1>Wukong Save Editor</h1>
   <p class="sub">Black Myth: Wukong saves on PS5 · <span id="version"></span></p>
-  <p class="note">This version only downloads and reads your saves. <strong>Nothing is sent to your PS5.</strong></p>
+  <p class="note">This version downloads your saves, reads them and edits a copy on this computer. <strong>Nothing is sent to your PS5.</strong></p>
 </header>
 
 <main>
@@ -129,15 +129,31 @@
 
   <section id="s-values" hidden>
     <h2 id="values-title"></h2>
-    <p class="hint">Read from the save as it was when the PS5 last saved it (nothing is changed). Compare these with the game, and tell the developer if any is wrong.</p>
-    <table class="kv"><tbody id="values-body"></tbody></table>
+    <p class="hint">Edits are saved to a <strong>copy</strong>: the save as downloaded is never changed, and <strong>nothing is sent to your PS5</strong> (that comes in a later version). Health, stamina and mana aren’t stored in the save: the game works them out from your level and the stat pills you have used, so change those.</p>
+    <table class="kv">
+      <thead><tr><th></th><th>In the save</th><th>Edited copy</th></tr></thead>
+      <tbody id="values-body"></tbody>
+    </table>
     <p id="values-checks" class="hint"></p>
+    <h3>Stat pills used</h3>
+    <table class="files">
+      <thead><tr><th>Pill ID</th><th>Raises</th><th>In the save</th><th>Edited copy</th></tr></thead>
+      <tbody id="pills-body"></tbody>
+    </table>
     <details><summary id="items-title">Items</summary>
+      <p class="hint">Only items you already have can be changed, up to 999. Going above what the game lets you carry can stop you picking up or buying more of that item.</p>
       <table class="files">
-        <thead><tr><th>Item ID</th><th>Carried</th><th>Stored</th></tr></thead>
+        <thead><tr><th>Item ID</th><th>Carried</th><th>Stored</th><th>Edited: carried</th></tr></thead>
         <tbody id="items-body"></tbody>
       </table>
     </details>
+    <p id="edit-status" class="hint"></p>
+    <div class="row">
+      <button id="btn-edit-save">Save edits to a copy</button>
+      <button id="btn-edit-reset" class="ghost" hidden>Undo all edits</button>
+      <a id="edit-export" hidden>Export edited save (zip)</a>
+    </div>
+    <p id="edit-error" class="bad" hidden></p>
   </section>
 </main>
 

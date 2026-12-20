@@ -51,7 +51,8 @@ GTA-only code is disconnected, not deleted, until the app is proven to work for 
 | Download works on 14.40.00.05 | Confirmed in Save Garage README |
 | Send-back on 14.40 / 14.42 | **Not confirmed.** Save Garage issues #126 (14.40: NW-102232-0, CE-112069-9, CE-120064-3) and #634 (14.42, open) |
 | User has a PS Plus account | **No** (corrected 19 Dec 2026). No cloud backup. Safety net instead: the app's untouched copy of the downloaded images and the PS5's own full backup to a USB drive (Settings > System > Back Up and Restore) |
-| Wukong has manual saves | **No** (user, 19 Dec 2026): it saves by itself. Whether it has separate save slots is unknown (Phase 3) |
+| Wukong has manual saves | **No** (user, 19 Dec 2026): it saves by itself |
+| Wukong on PS5 has separate save slots | **Yes** (user, 20 Dec 2026): a New Game autosaved into a new slot and left the first one alone. Its image name (`sdimg_ArchiveSaveFile2`?) is confirmed on the next download. Plan for Phase 5: send edits into this second slot so the real save in slot 1 is never touched |
 | User has a GarlicSaves account | Yes |
 | User's computer | Windows PC on the same network as the PS5 |
 
@@ -64,14 +65,18 @@ GTA-only code is disconnected, not deleted, until the app is proven to work for 
 - `engine/wukongformat.py`: the save file's layout (unpack/pack, lossless, checksum) and read-only `values()`;
   `GET /api/wukong/values` (the open download, or `download=<console>/<date>` for any kept here) and
   `GET /api/wukong/downloads` (no PS5 needed). Layout and sources: `docs/wukong-save-format.md`.
+- `engine/wukongedit.py`: Phase 4 edits (check limits, write leaves, verify) to a copy in
+  `<download>/wukong-edits/<save>/`; `POST /api/wukong/edit`, `POST /api/wukong/edit/reset`,
+  `GET /api/wukong/edit/export`. Never writes orig/ or dec/.
 - `ui-lite/`: the small page the engine serves (no images, no 3D). `ui/` is upstream's GTA page, no longer served.
 - `tests/test_wse_brand.py`: guards the fork's identity, switches and attribution. `tests/test_wse_phase2.py`: Phase 2.
-  `tests/test_wse_phase3.py`: Phase 3 (set `WSE_REAL_SAVE` to a real save to run its real-save test; never commit one).
+  `tests/test_wse_phase3.py`: Phase 3, `tests/test_wse_phase4.py`: Phase 4 (set `WSE_REAL_SAVE` to a real save to run
+  their real-save tests; never commit one).
   `tests/conftest.py` turns `SEND_TO_PS5` on for upstream's tests only (they drive fake consoles).
 - Baseline: 4 upstream test files can't load on Windows here (3 need `numpy` for GTA maps, 1 is macOS-only), and
   about 290 upstream tests fail on untouched upstream on this PC too (compare against the `D:\BMW-baseline` worktree).
 - Tests run in two passes:
-  1. Our own, Wukong build: `.venv\Scripts\python -m pytest -q tests/test_wse_brand.py tests/test_wse_phase2.py tests/test_wse_phase3.py`
+  1. Our own, Wukong build: `.venv\Scripts\python -m pytest -q tests/test_wse_brand.py tests/test_wse_phase2.py tests/test_wse_phase3.py tests/test_wse_phase4.py`
   2. Upstream's, GTA VI build (`WSE_TEST_GAME=gta`, our tests skipped):
      `set WSE_TEST_GAME=gta` then `.venv\Scripts\python -m pytest -q -n 4 --continue-on-collection-errors tests`
   Upstream's tests leave `*.zip` files in the working folder: delete them, never commit them.
