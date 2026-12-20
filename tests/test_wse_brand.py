@@ -205,7 +205,8 @@ class NoGtaArtLeft(unittest.TestCase):
             'desktop/windows/src/WukongSaveEditor.Desktop/Assets/app.ico',
             'desktop/windows/src/WukongSaveEditor.Desktop/Assets/icon-256.png'} | {
             'assets/icon-%d.png' % n for n in (16, 32, 48, 64, 128, 256, 512)} | {
-            'docs/screenshots/%s.png' % n for n in ('1-start', '2-saves', '3-edit', '4-items', '5-send', '6-send-steps')}
+            'docs/screenshots/%s.png' % n for n in ('1-start', '2-saves', '3-edit', '4-items', '5-send', '6-send-steps')} | {
+            'docs/art/%s.%s' % (n, e) for n in ('banner', 'footer') for e in ('svg', 'png')}
     # docs/screenshots: the README's, of our own page on made-up saves (Phase 6), never a GTA VI or Save Garage picture
 
     def test_only_our_own_pictures(self):

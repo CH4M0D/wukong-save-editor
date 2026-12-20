@@ -21,7 +21,8 @@ Save Garage's GTA VI artwork (the pictures in ui/art, including the weapon and v
 ui/map/land.webp, the README banner and the screenshots in assets/) shows Grand Theft Auto VI, is (c) Rockstar Games /
 Take-Two Interactive and is not covered by the GPL. Wukong Save Editor, a modified version of Save Garage, removed it
 all (Phase 1b, 20 Dec 2026): this copy contains no GTA VI artwork. It doesn't contain Save Garage's logo or icons
-either: assets/icon.* and ui-lite/icon.svg are Wukong Save Editor's own drawing, under the GPL. Save Garage is not
+either: assets/icon.*, ui-lite/icon.svg and the README's art in docs/art (a staff, a sun disc, clouds and hills: no
+game artwork) are Wukong Save Editor's own drawing, under the GPL. Save Garage is not
 made, approved or endorsed by Rockstar Games or Take-Two Interactive. The fonts in ui/fonts (Archivo and Onest) are under the SIL Open Font License 1.1, and the icons come from
 Lucide under the ISC licence (ui/icons-LICENSE.txt).
 
