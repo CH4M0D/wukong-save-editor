@@ -104,7 +104,7 @@ internal sealed class AppLayout
     /// <summary>The first file the engine needs that isn't there, or null.</summary>
     public string? Missing()
     {
-        foreach (var f in new[] { Python, MainPy, System.IO.Path.Combine(AppDir, "ui", "index.html") })
+        foreach (var f in new[] { Python, MainPy, System.IO.Path.Combine(AppDir, "ui-lite", "index.html") })
             if (!File.Exists(f))
                 return f;
         return null;

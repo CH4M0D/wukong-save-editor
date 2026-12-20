@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Wukong Save Editor's Windows installer art, made from the app's own art and design tokens.
+"""Wukong Save Editor's Windows installer art, made from the app's own icon, name and colours.
 
   installer/make_installer_art.py --app <app folder> --icon <icon PNG> --out <folder> [--preview]
 
---app is the app folder the installer ships (build/<version>/Wukong Save Editor/app): its ui/tokens.css gives the colours,
-ui/art/wordmark.svg the logo, ui/art/texture-sunset-palms-1600.webp the sunset, and ui/fonts/archivo-display.woff2
-the titles' typeface. So the installer always looks like the version it installs. --icon is the desktop app's icon
-(src/WukongSaveEditor.Desktop/Assets/icon-256.png, which build.sh copies from save-garage/assets).
+--app is the app folder the installer ships (build/<version>/Wukong Save Editor/app): its ui/tokens.css gives the
+installer's text and line colours (warmed to the icon's below), and ui/fonts/archivo-display.woff2 the titles'
+typeface, which also draws the app's name. --icon is the desktop app's icon (src/WukongSaveEditor.Desktop/Assets/
+icon-256.png, which build.sh copies from assets/). Save Garage's version drew its wordmark and a GTA VI sunset picture;
+both are removed from this modified version (Phase 1b), so nothing here reads them.
 
 Writes into --out:
   sidebar-<pct>.bmp   the full-height sidebar of the welcome and finish pages (and the uninstaller's)
@@ -126,50 +127,6 @@ def glow(size, centre, radius, colour, strength):
     return out
 
 
-# ---------------------------------------------------------------- the logo
-def wordmark_paths(svg):
-    """wordmark.svg: one stroked path of straight segments (M/L only), its viewBox, stroke width and gradient."""
-    vb = [float(v) for v in re.search(r'viewBox="([^"]+)"', svg).group(1).split()]
-    d = re.search(r'<path[^>]* d="([^"]+)"', svg).group(1)
-    if set(re.findall(r'[A-Za-z]', d)) - {'M', 'L'}:
-        raise SystemExit('wordmark.svg uses path commands other than M and L; teach wordmark_paths() about them')
-    width = float(re.search(r'stroke-width="([0-9.]+)"', svg).group(1))
-    grad = re.search(r'<linearGradient[^>]*x1="([-0-9.]+)"[^>]*x2="([-0-9.]+)"', svg)
-    stops = [(float(o), tuple(int(c[i:i + 2], 16) for i in (0, 2, 4)))
-             for o, c in re.findall(r'<stop offset="([0-9.]+)" stop-color="#([0-9a-fA-F]{6})"', svg)]
-    polylines = []
-    for sub in re.split(r'(?=M)', d):
-        pts = [(float(x), float(y)) for x, y in re.findall(r'(-?[0-9.]+)[ ,](-?[0-9.]+)', sub)]
-        if pts:
-            polylines.append(pts)
-    return vb, polylines, width, (float(grad.group(1)), float(grad.group(2))), stops
-
-
-def render_wordmark(svg, width_px):
-    """The wordmark, width_px wide, RGBA: round-capped strokes filled with its own sunset gradient."""
-    (vx, vy, vw, vh), polylines, stroke, (gx0, gx1), stops = wordmark_paths(svg)
-    scale = width_px * SS / vw
-    W, H = round(vw * scale), round(vh * scale)
-    mask = Image.new('L', (W, H), 0)
-    pen = ImageDraw.Draw(mask)
-    sw = stroke * scale
-    for pts in polylines:
-        p = [((x - vx) * scale, (y - vy) * scale) for x, y in pts]
-        if len(p) > 1:
-            pen.line(p, fill=255, width=max(1, round(sw)), joint='curve')
-        for x, y in (p[0], p[-1]):            # round caps
-            pen.ellipse([x - sw / 2, y - sw / 2, x + sw / 2, y + sw / 2], fill=255)
-    # the gradient runs along x in the SVG's user space (gradientUnits="userSpaceOnUse")
-    row = Image.new('RGB', (W, 1))
-    for X in range(W):
-        ux = X / scale + vx
-        row.putpixel((X, 0), ramp(stops, (ux - gx0) / (gx1 - gx0)))
-    fill = row.resize((W, H), Image.NEAREST)
-    out = Image.new('RGBA', (W, H), (0, 0, 0, 0))
-    out.paste(fill, (0, 0), mask)
-    return out.resize((round(W / SS), round(H / SS)), Image.LANCZOS)
-
-
 # ---------------------------------------------------------------- the pieces
 def dither(img, amount=1.6, seed=7):
     """A little fixed noise, so long dark gradients don't band on 8-bit screens (same output on every build)."""
@@ -192,75 +149,70 @@ def step(lo, hi):
     return [255 if v <= lo else 0 if v >= hi else round(255 * (hi - v) / (hi - lo)) for v in range(256)]
 
 
-def palms(art, box, size):
-    """The palm silhouettes of texture-sunset-palms as a mask (L). That is all that's taken from it: the colours are
-    the UI's. Its palms are purple and its sky is pink and peach, so red minus blue tells them apart (palms 30 to 45,
-    sky 70 to 105); the sun is excluded by its brightness. The mask is made at the texture's own resolution, then
-    scaled, then sharpened again, so the edges stay clean on a 300% screen too."""
-    crop = art.crop(box)
-    r, g, b = crop.split()
-    purple = ImageChops.subtract(r, b).point(step(50, 60))
-    dark = crop.convert('L').point(step(170, 180))
-    mask = ImageChops.multiply(purple, dark)
-    # the faint frond tips sit on the threshold, where the WebP's 8x8 blocks show: smooth the outline (blur, then
-    # threshold again), which also drops specks smaller than the blur
-    mask = mask.filter(ImageFilter.GaussianBlur(1.6)).point([0 if v < 118 else 255 if v > 138 else round(255 * (v - 118) / 20)
-                                                             for v in range(256)])
-    mask = mask.filter(ImageFilter.GaussianBlur(0.5)).resize(size, Image.LANCZOS)
-    return mask.point([0 if v < 72 else 255 if v > 184 else round(255 * (v - 72) / 112) for v in range(256)])
+# The icon's own colours (assets/icon.svg): its dark tile, the sun disc, the staff and its gold ends.
+OURS = {'tile': (0x1c, 0x1a, 0x14), 'disc': (0xd9, 0xa4, 0x41), 'staff': (0xa3, 0x31, 0x1f), 'gold': (0xf0, 0xc7, 0x5e)}
 
 
-def sidebar(c, size, s, art, wordmark_svg, icon):
-    """The welcome and finish pages' sidebar, in the icon's style: blue hour over a low sun behind palms, with the
-    icon and the wordmark on the night sky."""
+def warm(c):
+    """The UI tokens with the night colours and the sunset accents swapped for the icon's, so the installer's pages
+    (art.nsh's SG_ colours) match the icon instead of Save Garage's purple and magenta."""
+    c = dict(c)
+    for name, rgb in (('night-950', (0x12, 0x10, 0x0b)), ('night-900', OURS['tile']), ('night-850', (0x24, 0x21, 0x19)),
+                      ('night-800', (0x2c, 0x28, 0x1e)), ('night-750', (0x35, 0x30, 0x24)), ('night-700', (0x40, 0x3a, 0x2c)),
+                      ('vice-magenta', OURS['staff']), ('coral', (0xc8, 0x6a, 0x2e)), ('tangerine', OURS['disc']),
+                      ('sun-gold', OURS['gold'])):
+        c[name] = rgb
+    return c
+
+
+def name_text(font_path, size_px, colour):
+    """The app's name in two lines, centred, RGBA, in the installer's display font."""
+    from PIL import ImageFont
+    font = ImageFont.truetype(str(font_path), round(size_px * SS))
+    lines = ['Wukong', 'Save Editor']
+    pen = ImageDraw.Draw(Image.new('L', (1, 1)))
+    boxes = [pen.textbbox((0, 0), t, font=font) for t in lines]
+    gap = round(size_px * SS * 0.18)
+    w = max(b[2] - b[0] for b in boxes)
+    h = sum(b[3] - b[1] for b in boxes) + gap
+    out = Image.new('RGBA', (w + 4 * SS, h + 4 * SS), colour + (0,))
+    mask = Image.new('L', out.size, 0)
+    d = ImageDraw.Draw(mask)
+    y = 2 * SS
+    for t, b in zip(lines, boxes):
+        d.text(((out.width - (b[2] - b[0])) / 2 - b[0], y - b[1]), t, font=font, fill=255)
+        y += b[3] - b[1] + gap
+    out.putalpha(mask)
+    return out.resize((round(out.width / SS), round(out.height / SS)), Image.LANCZOS)
+
+
+def sidebar(c, size, s, icon, font_path):
+    """The welcome and finish pages' sidebar: the icon's dark tile, a low gold sun, the icon and the app's name."""
     w, h = size
-    night, canvas = c['night-950'], c['night-900']
-    # the sky: --sg-sky-dusk's stops (ui/tokens.css), pulled down so the top third is the canvas colour
-    sky = vertical((w, h), [(0, night), (0.36, canvas), (0.55, (0x33, 0x18, 0x5a)), (0.70, (0x7d, 0x25, 0x69)),
-                            (0.82, (0xd6, 0x3f, 0x6b)), (0.92, (0xff, 0x7f, 0x4a)), (1, (0xff, 0xa9, 0x5e))])
-    out = sky.convert('RGBA')
-    # the sun, low and to the left, behind the palms: --sg-sun-gold at the core
-    sun_c = (w * 0.34, h * 0.80)
-    out.alpha_composite(glow((w, h), sun_c, 120 * s, c['tangerine'], 0.55))
-    out.alpha_composite(glow((w, h), sun_c, 60 * s, c['sun-gold'], 0.55))
-    disc = Image.new('L', (w * SS, h * SS), 0)
-    r = 25 * s * SS
-    ImageDraw.Draw(disc).ellipse([sun_c[0] * SS - r, sun_c[1] * SS - r, sun_c[0] * SS + r, sun_c[1] * SS + r], fill=255)
-    disc = disc.resize((w, h), Image.LANCZOS)
-    sun = vertical((w, h), [(0, c['sun-gold']), (0.80 - 25 * s / h, (0xff, 0xe9, 0xa8)),
-                            (0.80 + 25 * s / h, c['tangerine']), (1, c['tangerine'])]).convert('RGBA')
-    sun.putalpha(disc)
-    out.alpha_composite(sun)
-    # the palms: the texture's small palms (its bottom rows, 470-800, from the left edge), as night silhouettes along
-    # the bottom, 41% of the height; as wide a slice as the sidebar needs at that scale
-    band_h = round(h * 0.41)
-    src_w = min(art.width, round(330 * w / band_h))
-    mask = palms(art, (0, 470, src_w, 800), (w, band_h))
-    full = Image.new('L', (w, h), 0)
-    full.paste(mask, (0, h - band_h))
-    shade = vertical((w, h), [(0, (0x1b, 0x10, 0x3a)), (0.7, (0x1d, 0x0f, 0x36)), (1, (0x12, 0x0a, 0x26))]).convert('RGBA')
-    shade.putalpha(full.point(lambda v: round(v * 0.94)))
-    out.alpha_composite(shade)
+    out = vertical((w, h), [(0, c['night-950']), (0.45, OURS['tile']), (0.80, (0x3a, 0x2a, 0x16)),
+                            (1, (0x6b, 0x45, 0x1c))]).convert('RGBA')
+    sun_c = (w * 0.5, h * 0.98)
+    out.alpha_composite(glow((w, h), sun_c, 150 * s, OURS['disc'], 0.55))
+    out.alpha_composite(glow((w, h), sun_c, 70 * s, OURS['gold'], 0.45))
     out = dither(out).convert('RGBA')
-    # the icon, with the sunset's light under it, and the wordmark
     cx = w / 2
-    isz = round(76 * s)
-    iy = 0.25 * h
-    out.alpha_composite(glow((w, h), (cx, iy + isz * 0.40), 80 * s, c['vice-magenta'], 0.26))
+    isz = round(84 * s)
+    iy = 0.27 * h
+    out.alpha_composite(glow((w, h), (cx, iy), 90 * s, OURS['disc'], 0.22))
     ic = icon.resize((isz, isz), Image.LANCZOS)
     out.alpha_composite(ic, (round(cx - isz / 2), round(iy - isz / 2)))
-    wm = render_wordmark(wordmark_svg, 148 * s)
-    out.alpha_composite(wm, (round(cx - wm.width / 2), round(iy + isz / 2 + 16 * s)))
+    txt = name_text(font_path, 24 * s, OURS['gold'])
+    out.alpha_composite(txt, (round(cx - txt.width / 2), round(iy + isz / 2 + 14 * s)))
     return out.convert('RGB')
 
 
-def header(c, size, s, wordmark_svg, icon):
-    """The right end of the progress page's header: the icon in a low sunset glow, fading into the canvas."""
+def header(c, size, s, icon):
+    """The right end of the progress page's header: the icon in a low gold glow, fading into the canvas."""
     w, h = size
     canvas = c['night-900']
     out = Image.new('RGBA', (w, h), canvas + (255,))
-    out.alpha_composite(glow((w, h), (w * 0.62, h * 1.05), 70 * s, c['vice-magenta'], 0.42))
-    out.alpha_composite(glow((w, h), (w * 0.62, h * 1.15), 44 * s, c['tangerine'], 0.30))
+    out.alpha_composite(glow((w, h), (w * 0.62, h * 1.05), 70 * s, OURS['staff'], 0.40))
+    out.alpha_composite(glow((w, h), (w * 0.62, h * 1.15), 44 * s, OURS['disc'], 0.32))
     isz = round(44 * s)
     ic = icon.resize((isz, isz), Image.LANCZOS)
     out.alpha_composite(ic, (round(w * 0.62 - isz / 2), round(h / 2 - isz / 2)))
@@ -272,7 +224,7 @@ def header(c, size, s, wordmark_svg, icon):
 
 
 def horizon(c, size):
-    """--sg-horizon: transparent, magenta, coral, tangerine, transparent (on the canvas colour)."""
+    """The line under the header: the staff's red into the sun's gold and out again (on the canvas colour)."""
     canvas = c['night-900']
     stops = [(0, canvas), (0.12, c['vice-magenta']), (0.50, c['coral']), (0.88, c['tangerine']), (1, canvas)]
     return horizontal(size, stops)
@@ -320,19 +272,18 @@ def main():
     a = ap.parse_args()
     ui = a.app / 'ui'
     css = (ui / 'tokens.css').read_text('utf-8')
-    c = tokens(css)
-    wordmark_svg = (ui / 'art' / 'wordmark.svg').read_text('utf-8')
-    art = Image.open(ui / 'art' / 'texture-sunset-palms-1600.webp').convert('RGB')
+    c = warm(tokens(css))
     icon = Image.open(a.icon).convert('RGBA')
     a.out.mkdir(parents=True, exist_ok=True)
+    font, loc = display_font(a.app, a.out, css_number(css, 'display-weight'), css_number(css, 'display-stretch'))
 
     sizes = {}
     for pct in SCALES:
         s = pct / 100
         sw, sh = round(SIDEBAR[0] * s), round(SIDEBAR[1] * s)
         hw, hh = round(HEADER[0] * s), round(HEADER[1] * s)
-        side = sidebar(c, (sw, sh), s, art, wordmark_svg, icon)
-        head = header(c, (hw, hh), s, wordmark_svg, icon)
+        side = sidebar(c, (sw, sh), s, icon, font)
+        head = header(c, (hw, hh), s, icon)
         save_bmp(side, a.out / ('sidebar-%d.bmp' % pct))
         save_bmp(head, a.out / ('header-%d.bmp' % pct))
         sizes[pct] = (sw, sh, hw, hh)
@@ -340,13 +291,12 @@ def main():
             side.save(a.out / ('preview-sidebar-%d.png' % pct))
             head.save(a.out / ('preview-header-%d.png' % pct))
     save_bmp(horizon(c, HORIZON), a.out / 'horizon.bmp')
-    font, loc = display_font(a.app, a.out, css_number(css, 'display-weight'), css_number(css, 'display-stretch'))
 
     colours = dict(c)
     # line-1 and line-2 (white at 8% and 14%) over the canvas, flattened: GDI has no alpha for a static's colour
     colours['line-1'] = lerp(c['night-900'], (255, 255, 255), 0.08)
     colours['line-2'] = lerp(c['night-900'], (255, 255, 255), 0.14)
-    lines = ['; Generated by installer/make_installer_art.py from the app\'s ui/tokens.css and art: do not edit.',
+    lines = ['; Generated by installer/make_installer_art.py from the app\'s ui/tokens.css and icon: do not edit.',
              '; SG_<token> is RRGGBB (for SetCtlColors), SG_REF_<token> the same colour as a COLORREF (0x00BBGGRR).']
     for k, (r, g, b) in colours.items():
         name = k.upper().replace('-', '_')

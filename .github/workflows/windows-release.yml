@@ -96,38 +96,21 @@ jobs:
           echo "NSIS_DIR=$NB/nsis" >> "$GITHUB_ENV"
           echo "NSIS_RESOURCES_DIR=$NB/res" >> "$GITHUB_ENV"
 
-      - name: Stage the relay token for the build (never printed)
-        # build.sh copies $HOME/.config/savegarage-relay/token.hex into app/relay.token for a --source build (GitHub #60).
-        # With no secret set, the build simply ships no token and the relay worker stays off, which is correct for a test
-        # build. The token value is never echoed.
-        env:
-          SG_RELAY_TOKEN: ${{ secrets.SG_RELAY_TOKEN }}
-        run: |
-          set -euo pipefail
-          if [ -n "${SG_RELAY_TOKEN:-}" ]; then
-            mkdir -p "$HOME/.config/savegarage-relay"
-            umask 177
-            printf '%s' "$SG_RELAY_TOKEN" | tr -d '[:space:]' > "$HOME/.config/savegarage-relay/token.hex"
-            echo "relay token staged for build.sh"
-          else
-            echo "no SG_RELAY_TOKEN set: building without relay.token (relay worker stays off)"
-          fi
-
       - name: Build the unsigned app folder, desktop zip and installer
         id: build
         run: |
           set -euo pipefail
           cd desktop/windows
           ./build.sh --source "$GITHUB_WORKSPACE"
-          VERSION="$(python3 -c "import json;print(json.load(open('build/Wukong Save Editor/app/build.json'))['version'])")"
+          VERSION="$(python3 -c "import json;print(json.load(open('build/Wukong Save Editor/app/build.json'))['appVersion'])")"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
-      - name: Verify the built version matches engine/app.py VERSION
+      - name: Verify the built version matches engine/brand.py VERSION (Wukong Save Editor's own)
         run: |
           set -euo pipefail
-          APP_VERSION="$(python3 -c "import re;print(re.search(r\"VERSION = '([^']+)'\", open('engine/app.py').read()).group(1))")"
+          APP_VERSION="$(python3 -c "import re;print(re.search(r\"^VERSION = '([^']+)'\", open('engine/brand.py').read(), re.M).group(1))")"
           BUILT="${{ steps.build.outputs.version }}"
-          echo "engine/app.py VERSION=$APP_VERSION   built app=$BUILT"
+          echo "engine/brand.py VERSION=$APP_VERSION   built app=$BUILT"
           if [ "$APP_VERSION" != "$BUILT" ]; then echo "version mismatch between the engine and the built app"; exit 1; fi
           test -f "desktop/windows/build/WukongSaveEditor-$BUILT-windows-x64-setup.exe"
           python3 desktop/windows/tools/peinfo.py "desktop/windows/build/Wukong Save Editor/Wukong Save Editor.exe" | head -3

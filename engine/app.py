@@ -6176,7 +6176,8 @@ def wukong_spares(sess):
     """(spares, sources) from every download of this PS5 (mod/<image>.edits.json with WUKONG_COPY): the slots this app
     put another slot's progress into (the player's spares), and the slots it copied from (the real saves). A spare may
     be written over again although it has more play time than the save going in (it was played since the copy); a
-    source, never (wukong_copy_to_slot: protected_save), whatever the play times."""
+    source, never (wukong_copy_to_slot: protected_save), whatever the play times. A spare's own edited copy put back
+    into it (fromFile == toFile) leaves it a spare, not a source."""
     out, sources = set(), set()
     root = source_snapshot(Path(sess)).parent
     for f in sorted(root.glob('*/mod/*' + SAVED_EDITS[0])):
@@ -6186,7 +6187,7 @@ def wukong_spares(sess):
             continue
         if isinstance(info, dict) and info.get('toFile') == f.name[:-len(SAVED_EDITS[0])]:
             out.add(info['toFile'])
-            if isinstance(info.get('fromFile'), str):
+            if isinstance(info.get('fromFile'), str) and info['fromFile'] != info['toFile']:
                 sources.add(info['fromFile'])
     return out - sources, sources
 
@@ -6196,7 +6197,9 @@ def wukong_copy_to_slot(body):
     save `from` (its Phase 4 edited copy when edited is true and there is one, else as downloaded) put into slot `to` of
     the open download (wukongsend.transplant), as that slot's edited folder (mod/<to>/, upstream's layout), marked to be
     encrypted by Get ready to send. dec/ and orig/ are never written; `from` is never changed and goes back to the PS5
-    as downloaded. Undo: POST /api/restore {"slot": to}. Sends nothing, to the PS5 or anywhere else."""
+    as downloaded. Undo: POST /api/restore {"slot": to}. Sends nothing, to the PS5 or anywhere else.
+    from == to: a known spare's own edited copy put back into it, so what was played in it is kept (20 Dec 2026, the
+    user played on in slot 2); only for a spare (not_a_spare) and only with its edited copy (no_edited_copy)."""
     body = body if isinstance(body, dict) else {}
     src_name, dst_name = body.get('from'), body.get('to')
     use_edited, keep_id = body.get('edited', True) is not False, body.get('keepSlotId', True) is not False
@@ -6204,14 +6207,15 @@ def wukong_copy_to_slot(body):
     for name in (src_name, dst_name):
         if not (isinstance(name, str) and SLOT_RE.fullmatch(name) and name.startswith(wukongsave.GAME_SAVE)):
             raise Fail('bad_slot')
-    if src_name == dst_name:
-        raise Fail('bad_slot', 'the same slot')
+    same = src_name == dst_name
     src_slot, dst_slot = slot_by_file(src_name), slot_by_file(dst_name)
     if not src_slot or not dst_slot:
         raise Fail('no_slot')
     spares, sources = wukong_spares(sess)
     if dst_name in sources:                     # a save this app copied from is the real save: never written over
         raise Fail('protected_save', wukongsave.slot_label(dst_name))
+    if same and dst_name not in spares:         # its own edits back in: only a slot this app copied into before
+        raise Fail('not_a_spare', wukongsave.slot_label(dst_name))
     _, src_path = wukong_source(src_name)
     _, dst_path = wukong_source(dst_name)
     raw = src_path.read_bytes()
@@ -6220,6 +6224,8 @@ def wukong_copy_to_slot(body):
         data, _meta = wukongedit.load_edited(wukongedit.edits_folder(sess, src_name), raw)
         if data is not None:
             raw, used_edited = data, True
+    if same and not used_edited:                # the slot as downloaded into itself would change nothing
+        raise Fail('no_edited_copy', wukongsave.slot_label(dst_name))
     try:
         out, info = wukongsend.transplant(raw, dst_path.read_bytes(), keep_slot_id=keep_id,
                                           spare=dst_name in spares)
@@ -6233,7 +6239,8 @@ def wukong_copy_to_slot(body):
         prepare_encrypt(work, dst_slot)
     stage_folder(dst_slot['dir'], mod, fill)
     info.update(fromFile=src_name, toFile=dst_name, edited=used_edited, madeAt=int(time.time()), app=brand.VERSION)
-    label = 'Progress of %s%s put in this slot' % (wukongsave.slot_label(src_name), ' (edited)' if used_edited else '')
+    label = ('Its own edited copy put back in this slot' if same else
+             'Progress of %s%s put in this slot' % (wukongsave.slot_label(src_name), ' (edited)' if used_edited else ''))
     changes = [{'kind': 'wukong_copy', 'label': label}]
     swap_in(mod, saved_edit_files(sess, dst_slot, {WUKONG_COPY: info}, changes, None), encrypt_pending_path(sess, dst_name))
     with LOCK:

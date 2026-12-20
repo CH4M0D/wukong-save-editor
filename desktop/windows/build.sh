@@ -46,7 +46,7 @@ export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 DOTNET_SKIP_FIRST_TIME_EXPE
 export DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE=1 DOTNET_GENERATE_ASPNET_CERTIFICATE=false
 export NUGET_PACKAGES="$HERE/.nuget/packages"
 
-# the icon is save-garage's own (assets/icon.ico: 16 to 256 px; icon-256.png for the start-up screen)
+# the icon is Wukong Save Editor's own (assets/icon.ico: 16 to 256 px; icon-256.png for the start-up screen)
 if [ -f "$SG/assets/icon.ico" ]; then
   cp "$SG/assets/icon.ico" src/WukongSaveEditor.Desktop/Assets/app.ico
   cp "$SG/assets/icon-256.png" src/WukongSaveEditor.Desktop/Assets/icon-256.png
@@ -70,15 +70,10 @@ else
 fi
 mkdir -p "$OUT"
 python3 tools/assemble.py --shell build/shell --out "$OUT/Wukong Save Editor" "${ARGS[@]}"
-# Official builds carry the key-relay token (savegarage.dev failover), like scripts/package_release.sh does for the
-# web zip (GitHub issue #60: the installer was missing it). A --zip build inherits it from the zip; a --source build
-# has none in the source tree, so copy it from the build host here. No token file -> none shipped, relayworker stays off.
-if [ ! -f "$OUT/Wukong Save Editor/app/relay.token" ] && [ -f "$HOME/.config/savegarage-relay/token.hex" ]; then
-  cp "$HOME/.config/savegarage-relay/token.hex" "$OUT/Wukong Save Editor/app/relay.token"
-  echo "== added relay.token to the app (savegarage.dev relay failover)"
-fi
+# Save Garage's official builds carried its key-relay token (savegarage.dev failover). Wukong Save Editor never ships
+# one: Save Garage's hosted services are off in this fork (engine/brand.py SG_HOSTED_SERVICES).
 
-VERSION=$(python3 -c "import json, sys; print(json.load(open(sys.argv[1]))['version'])" "$OUT/Wukong Save Editor/app/build.json")
+VERSION=$(python3 -c "import json, sys; b = json.load(open(sys.argv[1])); print(b.get('appVersion') or b['version'])" "$OUT/Wukong Save Editor/app/build.json")
 OUTZIP="$OUT/WukongSaveEditor-$VERSION-windows-x64-desktop.zip"
 python3 - "$OUT" "Wukong Save Editor" "$OUTZIP" <<'PY'
 import os, sys, zipfile

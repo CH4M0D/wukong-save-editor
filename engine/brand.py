@@ -10,10 +10,11 @@ import re
 
 APP_NAME = 'Wukong Save Editor'
 APP_ID = 'WukongSaveEditor'                 # no spaces: the User-Agent product token and the data folder name
-VERSION = '0.1.0'                           # our own version; engine/app.py's VERSION stays upstream's (see below)
-# The fork's own repository. None until the user's GitHub fork exists (docs/WORK_PLAN.md, Phase 0); the User-Agent then
-# carries no URL rather than pointing at Save Garage's.
-PROJECT_URL = None
+VERSION = '1.0.0'                           # our own version; engine/app.py's VERSION stays upstream's (see below)
+# The fork's own repository (public since the first release, Phase 6): the installer's links and the page shown when
+# the page's files are missing (pagecheck). Never Save Garage's.
+PROJECT_URL = 'https://github.com/CH4M0D/wukong-save-editor'
+RELEASES_URL = PROJECT_URL + '/releases'
 
 # The licence's attribution line (NOTICE, section 7). Shown unchanged in the README, the app footer and the Credits view.
 ATTRIBUTION = 'Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)'
@@ -73,8 +74,8 @@ _VERSION_RE = re.compile(r'[0-9A-Za-z.+-]{1,32}')
 
 
 def user_agent(version=VERSION):
-    """Our User-Agent for GarlicSaves and any other service: 'WukongSaveEditor/<version>', with the project URL once
-    there is one. Never Save Garage's. Nothing about the user or the computer."""
+    """Our User-Agent for GarlicSaves and any other service: 'WukongSaveEditor/<version>', the same shape as Save
+    Garage's own 'SaveGarage/<version>' (GarlicSaves sees nothing new but the name; upstream's tests check that shape).
+    Never Save Garage's. Nothing about the user or the computer."""
     v = str(version or '')
-    token = '%s/%s' % (APP_ID, v) if _VERSION_RE.fullmatch(v) else APP_ID
-    return '%s (+%s)' % (token, PROJECT_URL) if PROJECT_URL else token
+    return '%s/%s' % (APP_ID, v) if _VERSION_RE.fullmatch(v) else APP_ID
