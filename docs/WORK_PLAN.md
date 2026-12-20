@@ -259,7 +259,10 @@ User test steps
 Done when
 - [x] Send-back works on 14.42 (20 Dec 2026): all Wukong saves deleted on the PS5, the package sent (7 of 7 files),
       slot 1 back as it was and slot 2 holding slot 1's progress (unedited); both load at level 66.
-- [ ] An edited save loads in Wukong on the user's PS5 and survives save-and-reload.
+- [x] An edited save loads in Wukong on the user's PS5 (20 Dec 2026): slot 1's edited copy (Will 9,999,999, 80 sparks,
+      stat pills 1003/1004/1005/1157 at 10) put into slot 2 and sent; slot 2 loads with every change, a spark spent in
+      the game works (the game saved). Slot 1 came back unchanged.
+- [ ] Survives quitting to the title screen and loading slot 2 again (user to confirm).
 
 ---
 
