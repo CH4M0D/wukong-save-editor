@@ -117,6 +117,28 @@
     </div>
     <pre id="report" hidden></pre>
   </section>
+
+  <section id="s-local" hidden>
+    <h2>Saves on this computer</h2>
+    <p class="hint">Downloads kept on this computer. Read their values here without the PS5.</p>
+    <table>
+      <thead><tr><th>Downloaded</th><th>PS5</th><th>Saves</th></tr></thead>
+      <tbody id="local-body"></tbody>
+    </table>
+  </section>
+
+  <section id="s-values" hidden>
+    <h2 id="values-title"></h2>
+    <p class="hint">Read from the save as it was when the PS5 last saved it (nothing is changed). Compare these with the game, and tell the developer if any is wrong.</p>
+    <table class="kv"><tbody id="values-body"></tbody></table>
+    <p id="values-checks" class="hint"></p>
+    <details><summary id="items-title">Items</summary>
+      <table class="files">
+        <thead><tr><th>Item ID</th><th>Carried</th><th>Stored</th></tr></thead>
+        <tbody id="items-body"></tbody>
+      </table>
+    </details>
+  </section>
 </main>
 
 <footer>

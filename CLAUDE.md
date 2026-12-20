@@ -12,7 +12,8 @@ We keep Save Garage's approach and swap the GTA VI parts for Wukong:
 5. GarlicSaves re-encrypts the save to the user's account, and the app sends it back through Data Transfer.
 
 The work plan, with phases, tasks and done-checks, is in `docs/WORK_PLAN.md`. Always work on the phase the user names.
-Agreed order: Phase 1a (minimum rebrand) → Phase 2 (download + decrypt) → Phase 1b (full cleanup) → Phase 3 onwards.
+Agreed order: Phase 1a (minimum rebrand) → Phase 2 (download + decrypt) → Phase 3 (save format; the user chose it
+before Phase 1b on 20 Dec 2026) → Phase 1b (full cleanup) → Phase 4 onwards.
 GTA-only code is disconnected, not deleted, until the app is proven to work for Wukong.
 
 ## Non-negotiable rules
@@ -41,9 +42,10 @@ GTA-only code is disconnected, not deleted, until the app is proven to work for 
 | Wukong PS5 title ID `PPSA23226` | Confirmed (PlayStation Store, all regions checked; the user's real download, 19 Dec 2026) |
 | Second title ID `PPSA26286` | **Unverified** (from a search summary). Support it; confirm on a real download |
 | Save images | **Confirmed** (real download, 19 Dec 2026): `sdimg_ArchiveSaveFile1`, `sdimg_ShareArchiveSaveFile`, `sdimg_UserSettingSaveGame`, plus the PS5's backup copy of each (`sdimg_sce_bu_<name>`, not decrypted as saves). Each image 21,299,200 bytes (under `encsave.MAX_IMAGE`) |
-| Inner file `ue4savegame.dpx.sav` (Unreal Engine save) | **Unverified**; confirm in Phase 2 |
-| Possible extra game-level layer ("dpx": encryption/compression/checksum) | **Unknown**; first job of Phase 3 |
-| PC `.sav` can be swapped into a PS5 save | **Unverified**; if true, PC modding research applies |
+| Inner file `ue4savegame.dpx.sav` | **Confirmed** (Phase 2). Not a GVAS file: protobuf `{1: header, 2: payload}` |
+| Game-level layer | **Confirmed** (Phase 3, 20 Dec 2026): payload XOR-ed with a fixed 8-byte key, no compression; header field 1 = salted MD5 of the stored payload, checked by the game on load. Same as PC. See `docs/wukong-save-format.md` |
+| Field map (level, Will, sparks, EXP, items, stat pills) | Level, Will, sparks, playthrough **confirmed** by the user against the game (20 Dec 2026); EXP matches the level table. Items, stat pills, spirits, relics from PC research (WukongMM, ltkien0105, both MIT), same paths on PS5 |
+| PC `.sav` can be swapped into a PS5 save | **Unverified**. Same layout; header field 12 holds the platform account (PSN account ID: private) |
 | User's PS5 firmware | **14.42** (`14420001`; Data Transfer forced the update on 19 Dec 2026, was 14.40) |
 | Download works on 14.42 | **Confirmed** on the user's PS5 (19 Dec 2026): pair, power button, 6 files in ~9 min over a phone hotspot |
 | Download works on 14.40.00.05 | Confirmed in Save Garage README |
@@ -59,16 +61,24 @@ GTA-only code is disconnected, not deleted, until the app is proven to work for 
   Also `SEND_TO_PS5` (off until Phase 5), `GAME` ('wukong'), `UI_DIR` ('ui-lite').
 - `engine/wukongtitles.py`: Wukong's title IDs (same interface as `gtatitles`). `engine/wukongsave.py`: read-only
   listing of a decrypted save, the report and the export zip. Both used through hooks in `engine/app.py`.
+- `engine/wukongformat.py`: the save file's layout (unpack/pack, lossless, checksum) and read-only `values()`;
+  `GET /api/wukong/values` (the open download, or `download=<console>/<date>` for any kept here) and
+  `GET /api/wukong/downloads` (no PS5 needed). Layout and sources: `docs/wukong-save-format.md`.
 - `ui-lite/`: the small page the engine serves (no images, no 3D). `ui/` is upstream's GTA page, no longer served.
 - `tests/test_wse_brand.py`: guards the fork's identity, switches and attribution. `tests/test_wse_phase2.py`: Phase 2.
+  `tests/test_wse_phase3.py`: Phase 3 (set `WSE_REAL_SAVE` to a real save to run its real-save test; never commit one).
   `tests/conftest.py` turns `SEND_TO_PS5` on for upstream's tests only (they drive fake consoles).
 - Baseline: 4 upstream test files can't load on Windows here (3 need `numpy` for GTA maps, 1 is macOS-only), and
   about 290 upstream tests fail on untouched upstream on this PC too (compare against the `D:\BMW-baseline` worktree).
 - Tests run in two passes:
-  1. Our own, Wukong build: `.venv\Scripts\python -m pytest -q tests/test_wse_brand.py tests/test_wse_phase2.py`
+  1. Our own, Wukong build: `.venv\Scripts\python -m pytest -q tests/test_wse_brand.py tests/test_wse_phase2.py tests/test_wse_phase3.py`
   2. Upstream's, GTA VI build (`WSE_TEST_GAME=gta`, our tests skipped):
      `set WSE_TEST_GAME=gta` then `.venv\Scripts\python -m pytest -q -n 4 --continue-on-collection-errors tests`
   Upstream's tests leave `*.zip` files in the working folder: delete them, never commit them.
+- Long test runs go in the background and write their output to a fixed log, first line `STARTED <unix time>`:
+  `.test-logs\gta.txt` (upstream's) or `.test-logs\wse.txt` (ours), gitignored. The user watches the progress
+  live in a VS Code terminal with `powershell -ExecutionPolicy Bypass -File tools\wse-watch-tests.ps1` (percent done,
+  time so far, rough time left). Tell them when a run starts, and how long the last one took.
 
 ## Where things are in Save Garage (checked at commit 83b428f, 19 Dec 2026; line numbers approximate)
 - `engine/gtatitles.py`: `KNOWN` (GTA VI title IDs), `is_gta_name()`, `read()`. Picks which titles are downloaded.

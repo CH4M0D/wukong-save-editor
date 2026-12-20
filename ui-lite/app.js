@@ -1,6 +1,6 @@
 // Wukong Save Editor - a modified version of Save Garage (Copyright (C) 2026 NotHGM and contributors).
 // GNU GPL v3 with the additional terms in NOTICE; see LICENSE.
-// The small page (Phase 2): sign in to GarlicSaves, pair the PS5, download and decrypt the Wukong saves, and read what
+// The small page (Phases 2-3): sign in to GarlicSaves, pair the PS5, download and decrypt the Wukong saves, and read what
 // is in them. It talks only to the local engine's /api (docs/API.md). Nothing here sends anything to the PS5.
 'use strict';
 (() => {
@@ -162,6 +162,7 @@
       ['decrypt_failed', 'garlic_unavailable', 'garlic_unreachable', 'decrypt_bad'].includes((job.error || {}).code));
 
     renderPending(running);
+    renderLocal(running);
     renderJob(job, running);
     renderSaves();
     show('btn-quit', !!st.canQuit);
@@ -259,6 +260,7 @@
       const label = s.label || String(s.file).replace(/^sdimg_/, '');
       const acts = el('td');
       if (!s.decrypt) {
+        if (/^ArchiveSaveFile/.test(label)) acts.append(button('Values', () => act(() => showValues(s.file))), ' ');
         acts.append(button('Files', () => { openFiles = s.file; renderFiles(); }, true));
         const a = el('a', { textContent: 'Export', href: '/api/wukong/export?file=' + encodeURIComponent(s.file), title: 'Save this save’s own files as a zip' });
         acts.append(' ', a);
@@ -290,6 +292,63 @@
       el('td', { textContent: (KIND[f.kind] || f.kind) + (f.magic ? ` · “${f.magic}”` : '') }),
       el('td', { textContent: f.head }),
     ])));
+  }
+
+  // Phase 3: what a decrypted game save holds, read-only (GET /api/wukong/values, engine/wukongformat.py)
+  function fmtNum(n) { return n == null ? '' : Number(n).toLocaleString(); }
+  function fmtHours(sec) { return sec == null ? '' : `${Math.floor(sec / 3600)} h ${Math.floor(sec % 3600 / 60)} min`; }
+  async function showValues(file, download) {
+    const r = await api('/api/wukong/values?file=' + encodeURIComponent(file) +
+      (download ? '&download=' + encodeURIComponent(download) : ''));
+    const v = r.values, h = v.header || {}, c = v.checks || {};
+    const unlocked = (v.relics || []).reduce((n, x) => n + x.unlocked, 0);
+    const rows = [
+      ['Level', fmtNum(v.level)],
+      ['Will', fmtNum(v.will)],
+      ['Sparks (not spent yet)', fmtNum(v.sparks)],
+      ['EXP in this level', fmtNum(v.xp)],
+      ['EXP in total', fmtNum(v.xpTotal)],
+      ['Playthrough', v.playthrough > 1 ? `New Game+ ${v.playthrough - 1}` : 'First playthrough'],
+      ['Play time', fmtHours(v.playSeconds)],
+      ['Stat pills used', (v.statPills || []).map((p) => `${p.id} × ${p.used}`).join(', ') || 'none'],
+      ['Spirits', fmtNum((v.spirits || []).length)],
+      ['Relics found', `${(v.relics || []).length} (${unlocked} upgrades unlocked)`],
+      ['Talents learned', fmtNum((v.talents || []).length)],
+      ['Items', fmtNum((v.items || []).length)],
+      ['Last saved', h.savedAt ? new Date(h.savedAt * 1000).toLocaleString() : ''],
+      ['Game build', `${h.buildSaved} (save created on build ${h.buildCreated})`],
+    ];
+    text('values-title', 'What ' + r.label + ' holds' + (download ? ` (download from ${dateText(download.split('/')[1])})` : ''));
+    $('values-body').replaceChildren(...rows.map(([k, val]) => el('tr', {}, [el('th', { textContent: k }), el('td', { textContent: val })])));
+    const bad = [['checksum', 'the checksum doesn’t match'], ['levelInRange', 'the level is outside 1–342'],
+      ['xpMatchesLevel', 'the EXP doesn’t match the level'], ['xpBelowNext', 'the EXP is above this level’s']]
+      .filter(([k]) => !c[k]).map(([, t]) => t);
+    text('values-checks', bad.length ? 'Warning: ' + bad.join('; ') + '. Please send the report to the developer.'
+      : 'Checks passed: the checksum matches, and the EXP matches the level.');
+    text('items-title', `Items (${(v.items || []).length}, by ID; names come later)`);
+    $('items-body').replaceChildren(...(v.items || []).map((x) => el('tr', {}, [
+      el('td', { className: 'mono', textContent: x.id }), el('td', { textContent: fmtNum(x.count) }), el('td', { textContent: fmtNum(x.stored) }),
+    ])));
+    show('s-values', true);
+    $('s-values').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  // downloads kept on this computer (GET /api/wukong/downloads), any PS5, read without the PS5; asked for at most every
+  // 30 s and not while a job runs
+  let locals = null, localsAt = 0;
+  function renderLocal(running) {
+    if (!running && Date.now() - localsAt > 30000) {
+      localsAt = Date.now();
+      api('/api/wukong/downloads').then((r) => { locals = r.downloads || []; renderLocal(true); }).catch(() => {});
+    }
+    show('s-local', !!(locals && locals.length));
+    if (!locals) return;
+    $('local-body').replaceChildren(...locals.map((d) => {
+      const cell = el('td');
+      for (const s of d.saves) cell.append(button(s.label, () => act(() => showValues(s.file, d.id)), true), ' ');
+      if (!d.saves.length) cell.textContent = 'Not decrypted yet';
+      return el('tr', {}, [el('td', { textContent: dateText(d.date) }), el('td', { textContent: d.console }), cell]);
+    }));
   }
 
   // ---------- polling ----------
