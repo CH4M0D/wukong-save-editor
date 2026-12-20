@@ -17,7 +17,7 @@ patch (engine-desktop-shell.patch) to that copy only. The source folder is only 
 import argparse, hashlib, json, os, re, shutil, subprocess, sys, zipfile
 from pathlib import Path
 
-APP_FILES = ['engine', 'vendor', 'ui', 'docs', 'LICENSE', 'NOTICE', 'CREDITS.md', 'README.md', 'requirements.txt']
+APP_FILES = ['engine', 'vendor', 'ui', 'ui-lite', 'docs', 'LICENSE', 'NOTICE', 'CREDITS.md', 'README.md', 'requirements.txt']
 SHELL_FILES = ['Wukong Save Editor.exe', 'WebView2Loader.dll']
 TOP = ['Start Wukong Save Editor.bat', 'README.txt']        # the zip's top-level items, as its build.json lists them
 
@@ -83,7 +83,11 @@ def from_source(source, cache, app, patch):
         with zipfile.ZipFile(w) as z:
             z.extractall(site)
     version = re.search(r"^VERSION = '([^']+)'", (app / 'engine' / 'app.py').read_text('utf-8'), re.M).group(1)
-    build = {'flavour': 'windows', 'version': version, 'runtime': runtime_id(py), 'files': APP_FILES, 'top': TOP}
+    # 'version' stays the engine's (Save Garage's) version, which its updater checks; 'appVersion' is Wukong Save
+    # Editor's own (engine/brand.py VERSION), used for the file names and the installer
+    app_version = re.search(r"^VERSION = '([^']+)'", (app / 'engine' / 'brand.py').read_text('utf-8'), re.M).group(1)
+    build = {'flavour': 'windows', 'version': version, 'appVersion': app_version, 'runtime': runtime_id(py),
+             'files': APP_FILES, 'top': TOP}
     with open(app / 'build.json', 'w') as f:
         json.dump(build, f, indent=1)
         f.write('\n')
@@ -116,7 +120,7 @@ def main():
     for f in SHELL_FILES:
         shutil.copy2(a.shell / f, out / f)
     build = json.loads((app / 'build.json').read_text())
-    for need in ('python/python.exe', 'engine/main.py', 'ui/index.html'):
+    for need in ('python/python.exe', 'engine/main.py', 'ui-lite/index.html'):
         if not (app / need).is_file():
             raise SystemExit('app/%s is missing' % need)
     print('assembled %s: engine %s (%s), runtime %s...' % (out, build['version'], build['flavour'], build['runtime'][:12]))

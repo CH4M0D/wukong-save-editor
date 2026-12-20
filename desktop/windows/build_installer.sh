@@ -22,7 +22,7 @@ APPDIR="$(realpath "$APPDIR")"
 if [ ! -f "$APPDIR/Wukong Save Editor.exe" ] || [ ! -f "$APPDIR/app/build.json" ]; then
   echo "no app folder at $APPDIR (build one with ./build.sh)"; exit 1
 fi
-VERSION=$(python3 -c "import json, sys; print(json.load(open(sys.argv[1]))['version'])" "$APPDIR/app/build.json")
+VERSION=$(python3 -c "import json, sys; b = json.load(open(sys.argv[1])); print(b.get('appVersion') or b['version'])" "$APPDIR/app/build.json")
 [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "unexpected version '$VERSION' in app/build.json"; exit 1; }
 OUT="$(dirname "$APPDIR")/WukongSaveEditor-$VERSION-windows-x64-setup.exe"
 

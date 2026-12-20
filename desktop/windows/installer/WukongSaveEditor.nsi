@@ -45,7 +45,7 @@ Unicode true
     !error "${NAME} isn't set: build the installer with build_installer.sh"
   !endif
 !macroend
-!insertmacro sgRequire VERSION       ; the engine version in app\build.json, x.y.z
+!insertmacro sgRequire VERSION       ; Wukong Save Editor's version (appVersion in app\build.json), x.y.z
 !insertmacro sgRequire SOURCE_DIR    ; the app folder: Wukong Save Editor.exe, WebView2Loader.dll, app\
 !insertmacro sgRequire ART_DIR       ; make_installer_art.py's output
 !insertmacro sgRequire ICON          ; the app's icon (.ico)
