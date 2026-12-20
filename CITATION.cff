@@ -1,34 +1,47 @@
 cff-version: 1.2.0
-message: "If you use Save Garage or its findings about GTA VI saves in your work, please cite it as below."
-title: "Save Garage"
+message: "If you use Wukong Save Editor or its notes on the Black Myth: Wukong save format, please cite it as below."
+title: "Wukong Save Editor"
 type: software
 authors:
-  - name: "NotHGM"
-    website: "https://github.com/NotHGM"
+  - name: "Wukong Save Editor contributors"
 abstract: >-
-  Save Garage is a free, open-source editor for GTA VI story-mode saves on PS5. It needs no jailbreak: the save moves
-  between the PS5 and a computer through the console's own Data Transfer feature, and is decrypted and re-encrypted
-  through GarlicSaves. It edits money, ammo and guns, stats, levels, the 100% checklist, the game's story cheats and
-  more, and documents what it learned about the save format. It also opens saves from Xbox Series, VIctory and Whiplash
-  (experimental), and runs in a web browser or as a desktop app for Windows and macOS.
-version: 1.65.0
-date-released: 2026-12-18
+  Wukong Save Editor is a free, open-source save editor for Black Myth: Wukong on PS5, a modified, unofficial version
+  of Save Garage by NotHGM. It needs no jailbreak: the save moves between the PS5 and a computer through the console's
+  own Data Transfer feature, and is decrypted and re-encrypted through GarlicSaves. It edits level, sparks, Will, stat
+  pills and items, and documents the save format in docs/wukong-save-format.md.
+version: 1.0.0
+date-released: 2026-12-20
 license: GPL-3.0-only
-repository-code: "https://github.com/NotHGM/save-garage"
-url: "https://savegarage.dev"
+repository-code: "https://github.com/CH4M0D/wukong-save-editor"
 keywords:
-  - "GTA VI"
-  - "GTA 6"
-  - "Grand Theft Auto VI"
+  - "Black Myth: Wukong"
   - "save editor"
   - "PS5"
-  - "Xbox Series"
   - "save game"
-  - "reverse engineering"
 references:
-  - type: data
-    title: "GTA 6 hash database"
+  - type: software
+    title: "Save Garage"
     authors:
       - name: "NotHGM"
-    repository-code: "https://github.com/NotHGM/gta6-hash-database"
+        website: "https://github.com/NotHGM"
+    repository-code: "https://github.com/NotHGM/save-garage"
+    license: GPL-3.0-only
+  - type: software
+    title: "GarlicTransfer"
+    authors:
+      - name: "earthonion"
+        website: "https://github.com/earthonion"
+    repository-code: "https://github.com/earthonion/GarlicTransfer"
+  - type: software
+    title: "WukongMM"
+    authors:
+      - name: "WukongMM contributors"
+    repository-code: "https://github.com/aloneGtz/WukongMM"
+    license: MIT
+  - type: software
+    title: "black-myth-wukong-save-editor"
+    authors:
+      - name: "ltkien0105"
+        website: "https://github.com/ltkien0105"
+    repository-code: "https://github.com/ltkien0105/black-myth-wukong-save-editor"
     license: MIT

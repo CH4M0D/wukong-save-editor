@@ -1,81 +1,202 @@
-# Wukong Save Editor
+<p align="center"><img src="assets/icon-128.png" width="96" height="96" alt=""></p>
 
-A free, open-source save editor for **Black Myth: Wukong on PS5**, for consoles that are not jailbroken.
+<h1 align="center">Wukong Save Editor</h1>
+
+<p align="center">A free, open-source save editor for <b>Black Myth: Wukong on PS5</b>.<br>
+No jailbreak needed. Runs on your Windows PC.</p>
+
+<p align="center"><a href="https://github.com/CH4M0D/wukong-save-editor/releases/latest"><b>⬇ Download for Windows</b></a></p>
 
 **Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)**
 
-> **Unofficial.** Wukong Save Editor is a modified, unofficial version of Save Garage. It is not made or supported by
-> NotHGM, so please don't ask the Save Garage team for help with it.
+> **Unofficial.** Wukong Save Editor is a modified, unofficial version of Save Garage.
+> It is not made or supported by NotHGM, so please don't ask the Save Garage team for help with it; open an
+> [issue here](https://github.com/CH4M0D/wukong-save-editor/issues) instead.
 > To support the people who made Save Garage: https://savegarage.dev/support
 
 Not made, approved or endorsed by Game Science, Sony Interactive Entertainment, Rockstar Games or Take-Two Interactive.
 
-## Status: early development, not ready to use
+![Editing a save: level, sparks, Will and stat pills](docs/screenshots/3-edit.png)
 
-It can edit a copy of a save and send it back to the PS5 into a spare save slot (tested on one PS5, system software 14.42). The work is in phases (see [docs/WORK_PLAN.md](docs/WORK_PLAN.md)):
+## What it does
 
-1. **Phase 1a (done):** our own name, data folder and GarlicSaves identity; Save Garage's updater and hosted
-   services switched off.
-2. **Phase 2 (done, tested on a real PS5):** download and decrypt a Wukong save from the PS5 and list what is inside
-   it, read-only, on a small new page (no images, no 3D). Sending to the PS5 is switched off in the engine.
-3. **Phase 3 (done, values confirmed in the game):** read the save's values (level, Will, sparks, EXP, items, stat
-   pills), read-only. The format is described in [docs/wukong-save-format.md](docs/wukong-save-format.md), with thanks
-   to the PC projects credited in [CREDITS.md](CREDITS.md).
-4. **Phase 4 (done):** edit level, EXP, sparks, Will, item counts and stat pills (which set
-   health, stamina and mana). Edits go to a copy on this computer, checked before it is kept; the downloaded save is
-   never changed, and nothing is sent to the PS5.
-5. **Phase 5 (done, tested on a real PS5 on 14.42):** put your progress (edited or not) into a spare save slot, such
-   as a New Game started for it, and send it back. Your real save goes back to the PS5 exactly as it was downloaded,
-   checked file by file. The PS5 only takes saves back once Wukong's saved data is deleted on it, so back up to PS
-   Plus cloud storage first. The steps are on the page.
-6. **Phase 1b (done):** clean-up. Save Garage's GTA VI artwork, banner, screenshots and logo are removed, and the app
-   has its own icon. Save Garage's GTA VI features are switched off in the engine. The PS5 lists the app as
-   "Wukong Save Editor" when it sends a save back. The Windows desktop app is renamed; its build is checked in Phase 6.
+- **Downloads** your Wukong saves from the PS5 to your PC through the PS5's own **Data Transfer** feature.
+  Nothing is installed on the PS5.
+- **Edits** a copy of a save:
 
-## How it works
+  | Value | Range |
+  |---|---|
+  | Level (and EXP, kept in step with the level) | 1 to 342 |
+  | Sparks (not spent yet) | 0 to 9,999 |
+  | Will | 0 to 999,999,999 |
+  | Stat pills used (these set max health, mana and stamina) | 0 to 99 each |
+  | Items you already carry: medicines, herbs, materials, soaks, seeds | 0 to 999 each |
 
-Like Save Garage, it uses the PS5's own **Data Transfer** feature to copy the save to your PC. **GarlicSaves** decrypts
-it (and re-encrypts it to your account before it goes back). The app edits the save in between. Nothing is installed on
-the PS5.
+  Recipes, key and story items, and items the app doesn't know yet are shown but locked, so the story can't break.
+- **Sends it back** into a **spare save slot**. Your real save goes back to the PS5 byte for byte as it was
+  downloaded, and the app checks every file before it sends anything.
+- Keeps an untouched copy of everything it downloads, on your PC.
+
+Health, stamina and mana aren't stored in the save. The game works them out from your level and the stat pills
+you've used, so change those.
+
+## What you need
+
+- A **PS5** with Black Myth: Wukong and at least one save. Tested on system software **14.42**. Save Garage, which this
+  app is based on, reports 14.40 working too.
+- A **Windows 10 or 11 PC** on the **same network** as the PS5. A cable or 5 GHz Wi-Fi works best for sending back.
+- A **[GarlicSaves](https://garlicsaves.com)** account (the free one works). GarlicSaves decrypts the save for you and encrypts it
+  again for your account.
+- **PS Plus** (strongly recommended), so you can back up your save to cloud storage first.
+
+## Install
+
+1. Download `WukongSaveEditor-<version>-windows-x64-setup.exe` from the
+   [latest release](https://github.com/CH4M0D/wukong-save-editor/releases/latest).
+2. Run it. The installer isn't code-signed yet, so Windows SmartScreen may say *"Windows protected your PC"*. Click
+   **More info**, then **Run anyway**. To check your download, compare its SHA-256 with the `SHA256SUMS.txt` in the
+   release (PowerShell: `Get-FileHash .\WukongSaveEditor-*-setup.exe`).
+3. It installs for your Windows user only, with no administrator rights. Start **Wukong Save Editor** from the Start menu.
+4. If Windows Firewall asks, allow it on **private networks**. The PS5 has to reach the app.
+
+## How to use it
+
+![The start of the page: sign in, pick your PS5, download](docs/screenshots/1-start.png)
+
+### Before you start (once)
+
+1. **Make a spare slot.** In Wukong, choose **New Game** from the title screen and play until it autosaves. Wukong
+   puts it in a new slot (for example `ArchiveSaveFile2`) and leaves your current save alone. This is the slot your
+   edited progress goes into. Your real save is never written over.
+2. **Back up.** With PS Plus: Settings › Saved Data and Game/App Settings › Saved Data (PS5) › Console Storage ›
+   Upload to Cloud Storage › Black Myth: Wukong. Then turn off **Auto-Sync Saved Data** until you've checked the result.
+
+### 1. Sign in to GarlicSaves
+
+Click **Sign in**, open the link it shows and enter the code. The app uses your GarlicSaves account only to decrypt and
+encrypt your save.
+
+### 2. Pair with your PS5
+
+Click **Find my PS5** (or type its IP address), then **Pair**. On the PS5 open **Settings › System › System Software ›
+Data Transfer** and pick **"Save Garage Pairing"**. That name comes from the transfer code this app reuses unchanged;
+it is this app. You only pair once.
+
+### 3. Download your saves
+
+Click **Download**. When the app asks, press the PS5's power button **briefly** (about one second, don't hold it).
+The PS5 asks for this to allow the transfer. It takes a few minutes. Your saves on the PS5 aren't changed.
+
+![Your saves, decrypted on the PC](docs/screenshots/2-saves.png)
+
+### 4. Edit
+
+Click **Values** next to a save, change what you want, and click **Save edits to a copy**. The downloaded save is
+never changed. **Undo all edits** puts the copy back.
+
+![Items by name, grouped by type; recipes and key items are locked](docs/screenshots/4-items.png)
+
+### 5. Put your progress into the spare slot
+
+Pick your real save in **From** and the spare slot in **into**, tick **use my edited copy**, and click **Put progress
+into this slot**. The table shows what will go back: your real save *as downloaded*, the spare slot *changed*.
+
+Already playing on the spare slot and want to keep that progress? Edit the spare slot itself (step 4), then pick it in
+**both** lists (for example from `ArchiveSaveFile2` into `ArchiveSaveFile2`). Its own edited copy goes back into it.
+
+![Step 5: the spare slot gets the progress, everything else goes back as downloaded](docs/screenshots/5-send.png)
+
+### 6. Send it back
+
+1. Click **Get ready to send**. GarlicSaves encrypts the changed slot for your account.
+2. On the PS5, delete Wukong's saved data: Settings › Saved Data and Game/App Settings › Saved Data (PS5) › Console
+   Storage › Delete › Black Myth: Wukong. The PS5 only takes saves back when none are on it, and it deletes them all
+   together. You uploaded a backup before you started.
+3. **Don't start Wukong now.** It would make a new save, and then the PS5 says there's nothing to receive.
+4. Click **Send to PS5**. On the PS5 open **Data Transfer** and pick **"Wukong Save Editor"**. Tick **User data** only,
+   never Console Settings.
+5. **Don't press the PS5's power button while it sends.** The app presses it for the sending side. Pressing it on the
+   PS5 puts it in rest mode and ends the transfer.
+6. When every file has arrived, the PS5 restarts. Load the spare slot, play until the game saves, then load it again.
+
+![The send-back steps, as the app shows them](docs/screenshots/6-send-steps.png)
+
+## Troubleshooting
+
+| Problem | What to do |
+|---|---|
+| The PS5 can't find the app when pairing | Same network for both, no guest Wi-Fi or VPN. Windows network set to **Private**, app allowed through the firewall, **Network discovery** on. A phone hotspot for both is a quick test. More in [docs/transfer-network.md](docs/transfer-network.md). |
+| The PS5 says there's nothing to receive | Wukong's saved data must be deleted on the PS5 first, and Wukong must not be started before the send. |
+| The send stops partway | Use a cable or 5 GHz Wi-Fi, keep the PS5 awake, and don't touch its power button. Then send again. |
+| GarlicSaves is slow or busy | The job waits for GarlicSaves. Try again later. |
+| Something else | Open an [issue](https://github.com/CH4M0D/wukong-save-editor/issues) with the app's version and the job's **Details** log. Remove your PSN name and IP addresses from it first. |
 
 ## Warnings
 
 - Editing saves may break Sony's terms of service. Use it for **single-player saves only** and at your own risk.
-- **Back up first.** The app keeps the original download untouched. Black Myth: Wukong has no manual saves (it saves
-  by itself), so a full PS5 backup is the safety net before anything is sent back.
-  With PS Plus, upload the save to cloud storage too; without it, back up the PS5 to a USB drive
-  (Settings > System > Back Up and Restore) before anything is sent back.
-- **PS5 system software:** downloading and sending back worked on **14.42** on our test PS5 (20 Dec 2026), and Save
-  Garage reports both working on 14.40. If a send stalls, use 5 GHz Wi-Fi or a cable. Never press the PS5's power
-  button during a send, and in Data Transfer tick **User data** only.
+- Black Myth: Wukong has no manual saves. Back up to PS Plus cloud storage before you send anything back.
+- Values far above what the game would ever give can have side effects. Going over the carry limit of an item, for
+  example, can stop you picking up or buying more of it.
 
-## Differences from Save Garage
+## Privacy
 
-- Its own data folder: it never shares Save Garage's settings, GarlicSaves sign-in, pairing or backups.
-- It names itself to GarlicSaves as `WukongSaveEditor`, never as Save Garage.
-- The automatic updater is off (it installs official Save Garage releases).
-- Save Garage's hosted services (key relay, backup service, volunteer PS5 pool, waiting line) are off: they belong to
-  Save Garage and we haven't asked to use them. The third-party Velocity failover is off too. If GarlicSaves is busy,
-  the job waits or fails instead of going elsewhere.
-- A small page of its own (`ui-lite/`) instead of Save Garage's GTA VI page, and its own icon. Save Garage's GTA VI
-  features are switched off in the engine (they answer "not in this build"); their code stays in the source, unused,
-  so fixes from Save Garage still merge. Save Garage's GTA VI artwork, screenshots, banner and logo are removed.
-- The PS5 lists it as **"Wukong Save Editor"** when it sends a save back. Pairing still shows **"Save Garage
-  Pairing"**: that name is fixed in the transfer code this app reuses unchanged.
-- No "Sponsor" button: this project asks for no money.
+The app runs on your PC and talks to your PS5 over your home network. The only online service it uses is
+GarlicSaves: it sends GarlicSaves the save images to decrypt and encrypt, signed in with your own account, and names
+itself `WukongSaveEditor` there. Save Garage's own online services, its automatic updater and the third-party Velocity
+failover are switched off. There are no analytics and no tracking. The report the app can make for bug reports leaves out your account
+ID and your PS5's address.
 
-## Run from source (Windows)
+## Run from source
 
 Needs Python 3.10 or newer and curl.
 
 ```
+git clone https://github.com/CH4M0D/wukong-save-editor.git
+cd wukong-save-editor
 python -m venv .venv
 .venv\Scripts\pip install -r requirements.txt
 .venv\Scripts\python engine\main.py --open
 ```
 
-## Credits and licence
+Tests: `.venv\Scripts\python -m pip install -r requirements-dev.txt`, then
+`.venv\Scripts\python -m pytest -q tests/test_wse_brand.py tests/test_wse_phase2.py tests/test_wse_phase3.py tests/test_wse_phase4.py tests/test_wse_phase5.py`.
+The save format is described in [docs/wukong-save-format.md](docs/wukong-save-format.md). [docs/README.md](docs/README.md)
+lists the rest of the docs.
+
+## Differences from Save Garage
+
+- Edits **Black Myth: Wukong** instead of GTA VI, on a small page of its own. Save Garage's GTA VI features are
+  switched off (their code stays in the source, unused, so fixes from Save Garage still merge), and its GTA VI artwork,
+  screenshots, banner and logo are removed.
+- Its own name, icon and data folder: it never shares Save Garage's settings, GarlicSaves sign-in, pairing or backups.
+- It names itself to GarlicSaves as `WukongSaveEditor`, never as Save Garage.
+- The automatic updater (which installs official Save Garage releases), Save Garage's hosted services and the
+  Velocity failover are off. New versions are on this repository's [releases](https://github.com/CH4M0D/wukong-save-editor/releases).
+- The PS5 lists it as **"Wukong Save Editor"** when it sends a save back. Pairing still shows **"Save Garage
+  Pairing"**: that name is fixed in the transfer code, which this app reuses unchanged.
+- No "Sponsor" button: this project asks for no money.
+
+## Credits
+
+This app exists because of other people's work. Thank you all.
+
+| Who | What |
+|---|---|
+| **[Save Garage](https://github.com/NotHGM/save-garage)** by [NotHGM](https://github.com/NotHGM) and contributors | The whole app this is built on: the PS5 Data Transfer flow, the GarlicSaves client, the local engine and the Windows app. Support it at https://savegarage.dev/support |
+| **[GarlicTransfer](https://github.com/earthonion/GarlicTransfer)** by [earthonion](https://github.com/earthonion) | The PS5 Data Transfer code (`vendor/poc`) and the GarlicSaves sign-in flow. |
+| **[GarlicSaves](https://garlicsaves.com)** | Decrypts and re-encrypts PS5 saves and provides the Data Transfer keys. |
+| **[gta6-save-editor](https://github.com/CoreyLyu76/gta6-save-editor)** by [CoreyLyu76](https://github.com/CoreyLyu76) | Where Save Garage started: the local service and the GarlicSaves client. |
+| **[WukongMM](https://github.com/aloneGtz/WukongMM)** contributors (MIT) | Research into the Wukong save format: checksum, XOR key, field paths, and item ID ranges. |
+| **[black-myth-wukong-save-editor](https://github.com/ltkien0105/black-myth-wukong-save-editor)** by [ltkien0105](https://github.com/ltkien0105) (MIT) | The level/EXP table, notes on stat pills, relics and spirits, and the item names and types. |
+
+Everyone else Save Garage credits (its contributors, translators, researchers, and the libraries and services it uses)
+is listed in full in [CREDITS.md](CREDITS.md) and in the app's **Credits and licence** view.
+
+## Licence
 
 Free software under the GNU GPL v3 with the additional terms in [NOTICE](NOTICE) (section 7); see [LICENSE](LICENSE).
-Save Garage © 2026 NotHGM. Everyone credited by Save Garage is listed in [CREDITS.md](CREDITS.md) and in the app's
-Credits view. Save Garage's original README is kept in [docs/UPSTREAM_README.md](docs/UPSTREAM_README.md).
+Save Garage © 2026 NotHGM and contributors. Save Garage's original README is kept in
+[docs/UPSTREAM_README.md](docs/UPSTREAM_README.md).
+
+Black Myth: Wukong is a trademark of its owners. PlayStation and PS5 are trademarks of Sony Interactive Entertainment.
+This project is not affiliated with either.

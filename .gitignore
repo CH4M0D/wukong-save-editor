@@ -12,6 +12,8 @@ research*/
 dev_scratch/
 backups/
 screenshots/
+!docs/screenshots/
+# (the README's screenshots, taken on made-up saves only)
 # the build marker scripts/package_release.sh writes into each package: a checkout never has one
 /build.json
 relay.token

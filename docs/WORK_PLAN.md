@@ -280,19 +280,30 @@ Done when
 ## Phase 6 — Release
 Branch: `phase-6-release`
 
-- [ ] README guide with steps, screenshots of our app only, warnings and the firmware notes.
+- [x] README guide with steps, screenshots of our app only (taken on made-up saves: docs/screenshots), warnings and
+      the firmware notes; credits; Save Garage's community files (SECURITY, CONTRIBUTING, CODE_SIGNING, CITATION)
+      rewritten for this project; docs/README.md says which docs are ours (20 Dec 2026).
 - [x] Windows build: the workflow builds it, unsigned (20 Dec 2026, run 50607375657, first try): the app folder, the
       portable zip and `WukongSaveEditor-0.1.0-windows-x64-setup.exe`. Fixed first: the app packs `ui-lite` (it had only
       the GTA page), file names and the installer carry our version (`appVersion` 0.1.0), no Save Garage relay token,
       installer art drawn from our icon and name.
-- [?] The user installs it on their PC and the app opens (tray window, page, our name and icon).
-- [ ] Set the installer's `SITE` once the repository is public; checksums and a GitHub release.
-- [ ] Our own project URL in `brand.PROJECT_URL` (User-Agent) once the repository is public.
+- [x] The user installs it on their PC and the app opens, downloads, edits and sends back (20 Dec 2026). Fixed on the
+      way: a spare slot's own edited copy can go back into it (copy-to-slot from a spare into itself).
+- [x] Version 1.0.0. The installer's `SITE` (Apps & features links) and `brand.PROJECT_URL` (User-Agent) are this
+      repository. The page shown when the page's files are missing (engine/pagecheck.py) names us, not Save Garage.
+- [x] Repository public, release v1.0.0 with the installer and `SHA256SUMS.txt`, built by the workflow from the
+      tagged commit. Private vulnerability reporting on (SECURITY.md).
 - [ ] The PS5 still shows "Save Garage Pairing" when pairing (fixed in vendor/poc, which we don't change): ask NotHGM /
       earthonion whether that is fine for a fork, or whether they'd make the name a setting upstream.
-- [ ] Confirm every licence item from `CLAUDE.md` once more.
+- [x] Licence items from `CLAUDE.md` checked once more (20 Dec 2026): NOTICE kept and shipped; the attribution line in
+      the README, the footer and the Credits view (tests); unofficial in the README and the app; our name and icon
+      everywhere a user sees, the PS5 pairing name aside; savegarage.dev/support next to the attribution; no money
+      links; source public at the release's tag.
 - [ ] Tell the Save Garage developer and the GarlicSaves Discord about the project.
-- [ ] Plan for staying in sync with upstream Save Garage (transfer and GarlicSaves fixes).
+- [x] Plan for staying in sync with upstream Save Garage (transfer and GarlicSaves fixes): on a branch,
+      `git fetch upstream` and `git merge upstream/main`; keep our side of `engine/brand.py`, `ui-lite/`, the
+      `wukong*.py` hooks and `WUKONG_API`; run both test passes (ours, then upstream's with `WSE_TEST_GAME=gta`) and
+      compare upstream's failures with the last run; test a download on a real PS5 before a release.
 
 ---
 

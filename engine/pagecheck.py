@@ -33,6 +33,17 @@ STEPS = ('Close Save Garage completely and start it again.',
          'Check that your antivirus didn’t quarantine or block files in the Save Garage folder. If it did, restore them or allow Save Garage, then install it again.')
 RELOAD = 'Reload'
 RTL = {'ar'}
+PAGE_TITLE = 'Save Garage'
+
+import brand                                                     # noqa: E402
+if brand.GAME == 'wukong':       # Wukong Save Editor: our name and our releases on this page, never Save Garage's
+    SITE = (brand.PROJECT_URL, brand.PROJECT_URL.split('//', 1)[1])
+    RELEASES = (brand.RELEASES_URL, brand.RELEASES_URL.split('//', 1)[1])
+    PAGE_TITLE = brand.APP_NAME
+    TITLE = 'Wukong Save Editor’s page didn’t load completely'
+    STEPS = ('Close Wukong Save Editor completely and start it again.', STEPS[1],
+             'Check that your antivirus didn’t quarantine or block files in the Wukong Save Editor folder. If it did, '
+             'restore them or allow Wukong Save Editor, then install it again.')
 
 
 def asset_names(index_html):
@@ -138,9 +149,9 @@ def page(found, accept='', ui_dir=None):
     steps = ''.join('<li style="margin:6px 0 0">%s%s</li>' % (t(s), '<span style="display:block;margin:4px 0 0;overflow-wrap:anywhere">%s · %s</span>'
                                                                   % (link(SITE), link(RELEASES)) if i == 1 else '')
                     for i, s in enumerate(STEPS))
-    return ('<!doctype html><html lang="%s" dir="%s"><head><meta charset="utf-8">'
+    out = ('<!doctype html><html lang="%s" dir="%s"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="dark">'
-            '<title>Save Garage</title></head>'
+            '<title>{page_title}</title></head>'
             '<body style="margin:0;padding:24px 16px;background:#100f27;color:#f8f0e8;'
             'font:16px/1.5 system-ui,-apple-system,&quot;Segoe UI&quot;,Roboto,&quot;Noto Sans&quot;,Arial,sans-serif">'
             '<main role="alert" data-page-check style="max-width:44rem;margin:0 auto;padding:20px 24px;'
@@ -155,3 +166,4 @@ def page(found, accept='', ui_dir=None):
             '</main></body></html>') % (
         lang, 'rtl' if lang in RTL else 'ltr', t(TITLE), p, t(LEAD), p, t(REASON),
         esc(', '.join(found)), p, t(FIX), steps, t(RELOAD))
+    return out.replace('{page_title}', esc(PAGE_TITLE), 1)

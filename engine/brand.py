@@ -10,10 +10,11 @@ import re
 
 APP_NAME = 'Wukong Save Editor'
 APP_ID = 'WukongSaveEditor'                 # no spaces: the User-Agent product token and the data folder name
-VERSION = '0.1.0'                           # our own version; engine/app.py's VERSION stays upstream's (see below)
-# The fork's own repository. None until the user's GitHub fork exists (docs/WORK_PLAN.md, Phase 0); the User-Agent then
-# carries no URL rather than pointing at Save Garage's.
-PROJECT_URL = None
+VERSION = '1.0.0'                           # our own version; engine/app.py's VERSION stays upstream's (see below)
+# The fork's own repository (public since the first release, Phase 6). The User-Agent carries it, so GarlicSaves can tell
+# where these requests come from; never Save Garage's.
+PROJECT_URL = 'https://github.com/CH4M0D/wukong-save-editor'
+RELEASES_URL = PROJECT_URL + '/releases'
 
 # The licence's attribution line (NOTICE, section 7). Shown unchanged in the README, the app footer and the Credits view.
 ATTRIBUTION = 'Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)'

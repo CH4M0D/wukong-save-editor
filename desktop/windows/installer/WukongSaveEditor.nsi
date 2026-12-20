@@ -15,7 +15,7 @@
 ;   clicks "Change folder": then Wukong Save Editor moves, and the old folder's copy is removed. The data folder never moves.
 ; - A Start menu shortcut and, if ticked on the last page, a desktop one. Both carry the taskbar ID the app sets
 ;   (WukongSaveEditor), so a pinned Wukong Save Editor and its window are one taskbar button.
-; - An entry in Apps & features (HKCU): name, version, publisher, icon, size and savegarage.dev.
+; - An entry in Apps & features (HKCU): name, version, publisher, icon, size and our project page.
 ; - Updates: a running Wukong Save Editor is closed first, after asking, with "Wukong Save Editor.exe" --quit. That stops the engine
 ;   properly, and the app asks its own user first when a PS5 transfer runs or the page has unsaved edits. app\ is
 ;   only replaced when the engine in it isn't newer than this setup's: the in-app updater may already have installed
@@ -60,9 +60,8 @@ Unicode true
 !define APP_ID "WukongSaveEditor"
 ; the draft's AppId: permanent once released
 !define UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\{6B1E3C52-8F0A-4E1D-9B7C-5A2D4F6E8C31}"
-; Our own project page. TODO Phase 6: set it, and put back the finish page link and the Apps & features links below.
-; Never savegarage.dev or Save Garage's repository: this app isn't theirs.
-!define SITE ""
+; Our own project page (Apps & features links). Never Save Garage's site or repository: this app isn't theirs.
+!define SITE "https://github.com/CH4M0D/wukong-save-editor"
 !define WEBVIEW2_URL "https://developer.microsoft.com/microsoft-edge/webview2/"
 !define WEBVIEW2_CLIENT "Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
 !define COPYRIGHT "Copyright (C) 2026 NotHGM and contributors (Save Garage), modified as Wukong Save Editor. GNU GPL v3 with the additional terms in NOTICE."
@@ -1538,7 +1537,8 @@ Section "Wukong Save Editor" SecApp
   WriteRegStr HKCU "${UNINST_KEY}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${UNINST_KEY}" "UninstallString" '"$INSTDIR\${UNINSTALLER}"'
   WriteRegStr HKCU "${UNINST_KEY}" "QuietUninstallString" '"$INSTDIR\${UNINSTALLER}" /S'
-  ; URLInfoAbout and HelpLink: none until SITE is set (Phase 6)
+  WriteRegStr HKCU "${UNINST_KEY}" "URLInfoAbout" "${SITE}"
+  WriteRegStr HKCU "${UNINST_KEY}" "HelpLink" "${SITE}/issues"
   WriteRegStr HKCU "${UNINST_KEY}" "Comments" "${TAGLINE}"
   ${GetTime} "" "L" $1 $2 $3 $4 $5 $6 $7
   WriteRegStr HKCU "${UNINST_KEY}" "InstallDate" "$3$2$1"
@@ -1646,7 +1646,7 @@ Function sgFinish
   ${If} ${FileExists} "$DESKTOP\${APP}.lnk"
     ${NSD_Check} $sgCheckDesktop
   ${EndIf}
-  ; the site link (Save Garage's showed savegarage.dev): none until SITE is set (Phase 6)
+  ; no site link on this page: SITE is in Apps & features
   ${NSD_SetFocus} $sgCheckRun
   !insertmacro sgLastButton "Finish"
   nsDialogs::Show

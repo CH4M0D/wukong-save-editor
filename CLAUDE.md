@@ -68,7 +68,12 @@ page uses to `WUKONG_API`, or it is refused (a test checks the page against it).
   `UPDATES_ENABLED`, `SG_HOSTED_SERVICES`, `VELOCITY_FAILOVER` (all off). Change fork behaviour here first.
   Also `SEND_TO_PS5` (on since Phase 5, 20 Dec 2026, after the user's go), `GAME` ('wukong'), `UI_DIR` ('ui-lite'),
   `TRANSFER_NAME` (what the PS5 lists when a save is sent back; vendor/poc's `DT_HOST_NAME` setting) and `START_LINE`
-  (the start-up line the desktop window waits for). The pairing entry stays "Save Garage Pairing" (fixed in vendor/poc).
+  (the start-up line the desktop window waits for). `VERSION` (ours, 1.0.0 first public release; keep the desktop
+  `.csproj`/`app.manifest` in step) and `PROJECT_URL` (this repository, public since 1.0.0, 20 Dec 2026).
+  The pairing entry stays "Save Garage Pairing" (fixed in vendor/poc).
+- Releases: run the "Windows build (unsigned)" workflow on `main` after the merge, then publish its installer with
+  `SHA256SUMS.txt` as a GitHub release tagged `v<VERSION>` on that commit. README screenshots come from made-up saves
+  only (`docs/screenshots`), never the user's.
 - `engine/wukongtitles.py`: Wukong's title IDs (same interface as `gtatitles`). `engine/wukongsave.py`: read-only
   listing of a decrypted save, the report and the export zip. Both used through hooks in `engine/app.py`.
 - `engine/wukongformat.py`: the save file's layout (unpack/pack, lossless, checksum) and read-only `values()`;

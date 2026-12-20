@@ -48,7 +48,8 @@ class Identity(unittest.TestCase):
             self.assertNotIn('SaveGarage', ua)
             self.assertNotIn('save-garage', ua)
         self.assertEqual(garlic.user_agent('1.2.3').split(' ')[0], 'WukongSaveEditor/1.2.3')
-        self.assertEqual(garlic.user_agent('bad version!'), 'WukongSaveEditor')
+        self.assertEqual(garlic.user_agent('bad version!'), 'WukongSaveEditor (+https://github.com/CH4M0D/wukong-save-editor)')
+        self.assertEqual(brand.user_agent('1.2.3'), 'WukongSaveEditor/1.2.3 (+https://github.com/CH4M0D/wukong-save-editor)')
 
     def test_client_header_and_device_name_are_ours(self):
         g = garlic.Garlic.__new__(garlic.Garlic)
@@ -125,7 +126,7 @@ class AppSwitches(unittest.TestCase):
         self.assertIn("if (!u || window.SG_DEMO) { setHidden(pill, true); return; }", js)
         self.assertIn("if (S.state && S.state.update === null) { toast(", js)  # Help's Check for updates
         self.assertIn("Version ${st.app.version} (based on Save Garage ${st.version})", js)
-        self.assertEqual(app.brand.VERSION, '0.1.0')
+        self.assertEqual(app.brand.VERSION, '1.0.0')
 
     def test_velocity_failover_off(self):
         with patch.dict(os.environ, {'SAVEGARAGE_VELOCITY': 'on'}):
@@ -203,7 +204,9 @@ class NoGtaArtLeft(unittest.TestCase):
     OURS = {'assets/icon.svg', 'assets/icon.ico', 'assets/icon.icns', 'ui-lite/icon.svg',
             'desktop/windows/src/WukongSaveEditor.Desktop/Assets/app.ico',
             'desktop/windows/src/WukongSaveEditor.Desktop/Assets/icon-256.png'} | {
-            'assets/icon-%d.png' % n for n in (16, 32, 48, 64, 128, 256, 512)}
+            'assets/icon-%d.png' % n for n in (16, 32, 48, 64, 128, 256, 512)} | {
+            'docs/screenshots/%s.png' % n for n in ('1-start', '2-saves', '3-edit', '4-items', '5-send', '6-send-steps')}
+    # docs/screenshots: the README's, of our own page on made-up saves (Phase 6), never a GTA VI or Save Garage picture
 
     def test_only_our_own_pictures(self):
         pictures = {f for f in tracked() if f.lower().endswith(self.PICTURES) and not f.startswith('tests/')}
@@ -260,6 +263,14 @@ class GtaFeaturesOff(unittest.TestCase):
 
 
 class OurNameEverywhere(unittest.TestCase):
+    def test_missing_files_page_is_ours(self):
+        import pagecheck
+        html = pagecheck.page(['app.js'])
+        self.assertIn('<title>Wukong Save Editor</title>', html)
+        self.assertIn('https://github.com/CH4M0D/wukong-save-editor/releases', html)
+        for theirs in ('Save Garage', 'savegarage.dev', 'NotHGM'):
+            self.assertNotIn(theirs, html)
+
     def test_ps5_lists_us_when_sending(self):
         self.assertEqual(brand.TRANSFER_NAME, 'Wukong Save Editor')
         name = brand.TRANSFER_NAME.encode('ascii')                 # vendor/poc dt_source: 1-32 printable ASCII
@@ -287,7 +298,8 @@ class OurNameEverywhere(unittest.TestCase):
                 self.assertNotIn('Save Garage', text.replace('Save Garage\'s', '').replace('(Save Garage)', ''), f)
         self.assertFalse((ROOT / '.github' / 'FUNDING.yml').exists())          # no Sponsor button
         nsi = (ROOT / 'desktop/windows/installer/WukongSaveEditor.nsi').read_text('utf-8')
-        self.assertIn('!define SITE ""', nsi)
+        self.assertIn('!define SITE "https://github.com/CH4M0D/wukong-save-editor"', nsi)
+        self.assertNotIn('savegarage.dev', nsi)
         self.assertNotIn('"Publisher" "NotHGM"', nsi)
         self.assertNotIn('Edit your GTA VI', nsi)
         flow = (ROOT / '.github/workflows/windows-release.yml').read_text('utf-8')

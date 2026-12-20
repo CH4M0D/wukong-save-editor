@@ -17,8 +17,8 @@ body:
     id: version
     attributes:
       label: Wukong Save Editor version
-      description: Shown at the bottom of the page, for example 0.1.0.
-      placeholder: "0.1.0"
+      description: Shown at the bottom of the page, for example 1.0.0.
+      placeholder: "1.0.0"
     validations:
       required: true
   - type: input
