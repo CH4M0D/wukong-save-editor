@@ -14,12 +14,11 @@ Not made, approved or endorsed by Game Science, Sony Interactive Entertainment, 
 
 Nothing here edits a save yet. The work is in phases (see [docs/WORK_PLAN.md](docs/WORK_PLAN.md)):
 
-1. **Phase 1a (this version):** our own name, data folder and GarlicSaves identity; Save Garage's updater and hosted
+1. **Phase 1a (done):** our own name, data folder and GarlicSaves identity; Save Garage's updater and hosted
    services switched off.
-2. **Phase 2:** download and decrypt a Wukong save from the PS5, read-only.
+2. **Phase 2 (this version, being tested):** download and decrypt a Wukong save from the PS5 and list what is inside
+   it, read-only, on a small new page (no images, no 3D). Sending to the PS5 is switched off in the engine.
 3. **Later:** map the save format, edit it, and send it back to the PS5.
-
-Until Phase 2 is finished the app still shows Save Garage's GTA VI screens. They will be removed.
 
 ## How it works
 
@@ -30,8 +29,10 @@ the PS5.
 ## Warnings
 
 - Editing saves may break Sony's terms of service. Use it for **single-player saves only** and at your own risk.
-- **Back up first.** Upload your save to PS Plus cloud storage before sending anything back, and edit a spare manual
-  save, never your only one. The app keeps the original download untouched.
+- **Back up first.** The app keeps the original download untouched. Black Myth: Wukong has no manual saves (it saves
+  by itself), so a full PS5 backup is the safety net before anything is sent back.
+  With PS Plus, upload the save to cloud storage too; without it, back up the PS5 to a USB drive
+  (Settings > System > Back Up and Restore) before anything is sent back.
 - **Firmware 14.40:** downloading works. Sending a save back has **not been confirmed** on 14.40 (see Save Garage issue
   #126, errors NW-102232-0, CE-112069-9, CE-120064-3). Don't update your PS5 firmware while this is being tested.
 
@@ -43,6 +44,8 @@ the PS5.
 - Save Garage's hosted services (key relay, backup service, volunteer PS5 pool, waiting line) are off: they belong to
   Save Garage and we haven't asked to use them. The third-party Velocity failover is off too. If GarlicSaves is busy,
   the job waits or fails instead of going elsewhere.
+- A small page of its own (`ui-lite/`) instead of Save Garage's GTA VI page. Save Garage's page and its GTA VI
+  features stay in the source for now, unused, and will be removed.
 
 ## Run from source (Windows)
 

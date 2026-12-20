@@ -95,26 +95,55 @@ Done when
 ## Phase 2 — Download and decrypt Wukong saves (read-only)
 Branch: `phase-2-download`
 
-Tasks
-- [ ] Replace the GTA title list with Wukong's: `PPSA23226` and `PPSA26286` (second ID unverified; log which one the
+Tasks (code done on 19 Dec 2026; everything that needs the console is waiting for the user's test)
+- [x] Replace the GTA title list with Wukong's: `PPSA23226` and `PPSA26286` (second ID unverified; log which one the
       console actually reports). Replace `is_gta_name()` with a Wukong name match ("Black Myth: Wukong").
-- [ ] Download: pair, fetch only Wukong's saves, keep the encrypted images untouched as a backup zip.
-- [ ] Remove GTA-specific checks from the image/save handling (JSAV/ASAV etc.). Check Wukong image sizes against
+      → `engine/wukongtitles.py` (same interface as `gtatitles`), picked by `brand.titles_module()` in `app.py` and the
+      download worker. The download log says which title ID the PS5 used and flags an unconfirmed one.
+- [x] Download: pair, fetch only Wukong's saves, keep the encrypted images untouched as a backup zip.
+      → upstream's download path, unchanged; `keep_originals()` already keeps the untouched images (`sessions/<date>/orig`).
+- [x] Remove GTA-specific checks from the image/save handling (JSAV/ASAV etc.). Check Wukong image sizes against
       `encsave.MAX_IMAGE` (32 MiB) and raise it if needed.
-- [ ] Decrypt each image through GarlicSaves (`Garlic.decrypt`). Handle refusals and "busy" the way Save Garage does.
-- [ ] Show a read-only save list: slot (from names like `sdimg_ArchiveSaveFile2`), file names and sizes inside each
+      → `app.py` hooks (`inner_name`, `copy_problem`, `empty_copy`, `read_slot`, `SLOT_RE`) call `engine/wukongsave.py`
+      when `brand.GAME == 'wukong'`: any layout with `sce_sys/param.sfo` and a non-empty save file is accepted.
+      `MAX_IMAGE` is not used on the download/decrypt path (only for opening an encrypted file on its own); the report
+      says each image's size and whether it is over the limit, so we learn the real sizes first.
+- [x] Decrypt each image through GarlicSaves (`Garlic.decrypt`). Handle refusals and "busy" the way Save Garage does.
+      → upstream's decrypt-on-demand, unchanged (first save + one prefetch; others when the user clicks Decrypt).
+- [x] Show a read-only save list: slot (from names like `sdimg_ArchiveSaveFile2`), file names and sizes inside each
       decrypted save, and whether `ue4savegame.dpx.sav` (or similar) is present.
-- [ ] "Export decrypted save" button so the user can send a copy for Phase 3.
-- [ ] Unit tests with fixture files (fake PFS images, fake decrypted folders).
+      → new small page `ui-lite/` (about 26 KB, no images, no 3D, system fonts), served instead of `ui/`
+      (`brand.UI_DIR`). Each file shows its size, first 16 bytes and what it looks like (GVAS, zlib, zeros, scrambled).
+- [x] "Export decrypted save" button so the user can send a copy for Phase 3.
+      → `GET /api/wukong/export?file=…`: a zip of the save's own files (`sce_sys/`, with the account ID, left out).
+      Plus `GET /api/wukong/report`: title ID, images, files per save, log; no account ID, name or console address.
+- [x] Unit tests with fixture files (fake PFS images, fake decrypted folders). → `tests/test_wse_phase2.py`.
+- [x] Sending to the PS5 is switched off in the engine (`brand.SEND_TO_PS5 = False`: `POST /api/upload` and
+      `job_upload` refuse with `send_disabled`) until Phase 5.
 
 User test steps (in the PR description)
-1. Make a fresh manual save in Wukong. Upload it to PS Plus cloud as a safety net.
+1. Nothing to back up first: Phase 2 only reads (the engine refuses any send to the PS5). Wukong has no manual
+   saves; it saves by itself (user, 19 Dec 2026).
 2. Run the app from source, sign in to GarlicSaves, pair, download.
 3. Report: title ID found, number of images, decrypt result, file names inside, any error codes.
 
 Done when
-- [ ] The user's real Wukong save downloads and decrypts on firmware 14.40.
-- [ ] We know the inner file names and sizes. Nothing was sent to the PS5.
+- [x] The user's real Wukong save downloads and decrypts (19 Dec 2026). Data Transfer forced the PS5 to update from
+      14.40 to 14.42 first; download works on 14.42 (6 files, ~9 min, over a phone hotspot).
+- [x] We know the inner file names and sizes. Nothing was sent to the PS5.
+
+Findings (the user's report, 19 Dec 2026)
+- Title ID `PPSA23226`. Six images of 21,299,200 bytes: `sdimg_ArchiveSaveFile1` (the game's progress save),
+  `sdimg_ShareArchiveSaveFile`, `sdimg_UserSettingSaveGame`, and the PS5's backup copy of each (`sdimg_sce_bu_…`).
+- A decrypted save holds `ue4savegame.dpx.sav`, `chives.json` (GarlicSaves' metadata, text), `sce_sys/keystone`
+  and `sce_sys/param.sfo`. ArchiveSaveFile1's `ue4savegame.dpx.sav` is 1,764,532 bytes; ShareArchiveSaveFile's is
+  104 bytes.
+- `ue4savegame.dpx.sav` is **not** a plain GVAS file. It starts like a protobuf message: `0a 9e 01` (field 1, 158
+  bytes) holding `0a 20` + a 32-character hex ID; ShareArchiveSaveFile's holds a 36-character UUID. The rest of
+  ArchiveSaveFile1's file is near-random (7.6 bits/byte in the first 64 KiB): compressed or encrypted. Phase 3 starts
+  there.
+- Bugs found and fixed on the way: the slot cache only took GTA VI save names ('invalid cache scope'); the PS5's
+  `sce_bu_` copies were listed as saves.
 
 Stop here if GarlicSaves refuses Wukong saves; report back before any other work.
 
@@ -124,7 +153,8 @@ Stop here if GarlicSaves refuses Wukong saves; report back before any other work
 Branch: `phase-3-format` (notes + a read-only parser)
 
 Tasks
-- [ ] Check for a game-level layer on the inner file first:
+- [ ] Check for a game-level layer on the inner file first (Phase 2 found a protobuf-like header, then high-entropy
+      data; see Phase 2's findings):
       - Does it start with the Unreal save magic `GVAS`? If yes, it's a plain UE save.
       - If not: check for compression headers (zlib `78 9C`/`78 DA`, Oodle, LZ4), high entropy (encryption),
         or a header/footer with a size or checksum. Document what wraps it.
@@ -170,12 +200,15 @@ Tasks
 - [ ] Before the transfer: check the encrypted image (PFS magic, block size, size vs original, title and account).
 - [ ] Send back through Data Transfer using Save Garage's unchanged transfer code. Tick only User data, never console
       settings (Save Garage 1.61.0 behaviour).
-- [ ] Clear safety steps in the UI: PS Plus cloud upload first, edit a spare manual save, never the only save.
+- [ ] Clear safety steps in the UI: USB console backup first (the user has no PS Plus) and the app's untouched copy
+      of the download. Wukong has no manual saves, so find out in Phase 3 whether it has separate save slots
+      (ArchiveSaveFile.0-N on PC) that could serve as a spare.
 - [ ] Log the console's data-channel requests (as Save Garage 1.52.0 does) so failures can be reported upstream.
 
 User test steps
-1. Upload the current Wukong save to PS Plus cloud. Keep the app's backup zip.
-2. Make one small edit (e.g. a little Will) on a spare manual save.
+1. No PS Plus: back up the whole PS5 to a USB drive (Settings > System > Back Up and Restore) if possible, and keep
+   the app's backup zip of the original download.
+2. Make one small edit (e.g. a little Will), on a spare save slot if Phase 3 found one.
 3. Send back. Report any error code (NW-…, CE-…).
 4. Load the edited save in Wukong; check the value, save in-game, reload.
 

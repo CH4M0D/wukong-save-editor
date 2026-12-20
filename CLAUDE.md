@@ -38,24 +38,37 @@ GTA-only code is disconnected, not deleted, until the app is proven to work for 
 ## Facts we rely on (and how sure we are)
 | Fact | Status |
 |---|---|
-| Wukong PS5 title ID `PPSA23226` | Confirmed (PlayStation Store, all regions checked) |
+| Wukong PS5 title ID `PPSA23226` | Confirmed (PlayStation Store, all regions checked; the user's real download, 19 Dec 2026) |
 | Second title ID `PPSA26286` | **Unverified** (from a search summary). Support it; confirm on a real download |
-| Save images named like `sdimg_ArchiveSaveFile2` | **Unverified**; matches PC naming `ArchiveSaveFile.X.sav` |
+| Save images | **Confirmed** (real download, 19 Dec 2026): `sdimg_ArchiveSaveFile1`, `sdimg_ShareArchiveSaveFile`, `sdimg_UserSettingSaveGame`, plus the PS5's backup copy of each (`sdimg_sce_bu_<name>`, not decrypted as saves). Each image 21,299,200 bytes (under `encsave.MAX_IMAGE`) |
 | Inner file `ue4savegame.dpx.sav` (Unreal Engine save) | **Unverified**; confirm in Phase 2 |
 | Possible extra game-level layer ("dpx": encryption/compression/checksum) | **Unknown**; first job of Phase 3 |
 | PC `.sav` can be swapped into a PS5 save | **Unverified**; if true, PC modding research applies |
-| User's PS5 firmware | 14.40 (user-reported) |
+| User's PS5 firmware | **14.42** (`14420001`; Data Transfer forced the update on 19 Dec 2026, was 14.40) |
+| Download works on 14.42 | **Confirmed** on the user's PS5 (19 Dec 2026): pair, power button, 6 files in ~9 min over a phone hotspot |
 | Download works on 14.40.00.05 | Confirmed in Save Garage README |
-| Send-back on 14.40 | **Not confirmed.** Save Garage issue #126 (errors NW-102232-0, CE-112069-9, CE-120064-3) |
-| User has a PS Plus account | Yes (use cloud upload as a safety net before any send-back) |
+| Send-back on 14.40 / 14.42 | **Not confirmed.** Save Garage issues #126 (14.40: NW-102232-0, CE-112069-9, CE-120064-3) and #634 (14.42, open) |
+| User has a PS Plus account | **No** (corrected 19 Dec 2026). No cloud backup. Safety net instead: the app's untouched copy of the downloaded images and the PS5's own full backup to a USB drive (Settings > System > Back Up and Restore) |
+| Wukong has manual saves | **No** (user, 19 Dec 2026): it saves by itself. Whether it has separate save slots is unknown (Phase 3) |
+| User has a GarlicSaves account | Yes |
 | User's computer | Windows PC on the same network as the PS5 |
 
 ## Our own files
 - `engine/brand.py`: name, version, data folder name, user agent, attribution text, and the switches
   `UPDATES_ENABLED`, `SG_HOSTED_SERVICES`, `VELOCITY_FAILOVER` (all off). Change fork behaviour here first.
-- `tests/test_wse_brand.py`: guards the fork's identity, switches and attribution.
-- Baseline: 4 upstream test files can't load on Windows here (3 need `numpy` for GTA maps, 1 is macOS-only).
-  Run tests with `.venv\Scripts\python -m pytest -q -n 4 --continue-on-collection-errors`.
+  Also `SEND_TO_PS5` (off until Phase 5), `GAME` ('wukong'), `UI_DIR` ('ui-lite').
+- `engine/wukongtitles.py`: Wukong's title IDs (same interface as `gtatitles`). `engine/wukongsave.py`: read-only
+  listing of a decrypted save, the report and the export zip. Both used through hooks in `engine/app.py`.
+- `ui-lite/`: the small page the engine serves (no images, no 3D). `ui/` is upstream's GTA page, no longer served.
+- `tests/test_wse_brand.py`: guards the fork's identity, switches and attribution. `tests/test_wse_phase2.py`: Phase 2.
+  `tests/conftest.py` turns `SEND_TO_PS5` on for upstream's tests only (they drive fake consoles).
+- Baseline: 4 upstream test files can't load on Windows here (3 need `numpy` for GTA maps, 1 is macOS-only), and
+  about 290 upstream tests fail on untouched upstream on this PC too (compare against the `D:\BMW-baseline` worktree).
+- Tests run in two passes:
+  1. Our own, Wukong build: `.venv\Scripts\python -m pytest -q tests/test_wse_brand.py tests/test_wse_phase2.py`
+  2. Upstream's, GTA VI build (`WSE_TEST_GAME=gta`, our tests skipped):
+     `set WSE_TEST_GAME=gta` then `.venv\Scripts\python -m pytest -q -n 4 --continue-on-collection-errors tests`
+  Upstream's tests leave `*.zip` files in the working folder: delete them, never commit them.
 
 ## Where things are in Save Garage (checked at commit 83b428f, 19 Dec 2026; line numbers approximate)
 - `engine/gtatitles.py`: `KNOWN` (GTA VI title IDs), `is_gta_name()`, `read()`. Picks which titles are downloaded.

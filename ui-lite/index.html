@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<!-- Wukong Save Editor - a modified version of Save Garage (Copyright (C) 2026 NotHGM and contributors).
+     GNU GPL v3 with the additional terms in NOTICE; see LICENSE. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wukong Save Editor</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<header>
+  <h1>Wukong Save Editor</h1>
+  <p class="sub">Black Myth: Wukong saves on PS5 · <span id="version"></span></p>
+  <p class="note">This version only downloads and reads your saves. <strong>Nothing is sent to your PS5.</strong></p>
+</header>
+
+<main>
+  <noscript><p class="bad">This page needs JavaScript.</p></noscript>
+  <p id="offline" class="bad" hidden>The app isn’t answering. Is it still running?</p>
+
+  <section id="s-garlic">
+    <h2><span class="n">1</span> Sign in to GarlicSaves</h2>
+    <p class="hint">GarlicSaves decrypts the save for you. Your GarlicSaves account is used for that only.</p>
+    <p id="garlic-status"></p>
+    <div id="garlic-code" class="box" hidden>
+      <p>Open <a id="garlic-link" href="#" target="_blank" rel="noopener noreferrer"></a> and enter this code:</p>
+      <p class="code" id="garlic-user-code"></p>
+      <p class="hint" id="garlic-expires"></p>
+    </div>
+    <div class="row">
+      <button id="btn-signin">Sign in</button>
+      <button id="btn-signin-cancel" class="ghost" hidden>Cancel</button>
+      <button id="btn-signout" class="ghost" hidden>Sign out</button>
+    </div>
+  </section>
+
+  <section id="s-ps5">
+    <h2><span class="n">2</span> Your PS5</h2>
+    <p class="hint">The PS5 must be on and on the same network as this computer.</p>
+    <p id="console-status"></p>
+    <div class="row">
+      <button id="btn-find">Find my PS5</button>
+      <input id="host" placeholder="or type its IP address, e.g. 192.168.1.20" autocomplete="off" spellcheck="false">
+      <button id="btn-host" class="ghost">Use this address</button>
+    </div>
+    <ul id="consoles" class="list"></ul>
+    <div id="pair-box" hidden>
+      <p id="pair-status"></p>
+      <ol class="steps" id="pair-steps">
+        <li>Click <strong>Pair</strong>.</li>
+        <li>On the PS5, open <strong>Data Transfer</strong> (Settings › System › System Software › Data Transfer).</li>
+        <li>Pick <strong>“Save Garage Pairing”</strong>. That name comes from the transfer code this app is built on; it is this app.</li>
+      </ol>
+      <div class="row">
+        <button id="btn-pair">Pair</button>
+        <button id="btn-forget" class="ghost" hidden>Forget pairing</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="s-download">
+    <h2><span class="n">3</span> Download your saves</h2>
+    <p class="hint">This only copies your saves to this computer and reads them; your save on the PS5 isn’t changed. The app keeps an untouched copy of everything it downloads.</p>
+    <div id="pending" class="box" hidden>
+      <p id="pending-text"></p>
+      <button id="btn-pending">Decrypt it now (no PS5 needed)</button>
+    </div>
+    <div class="row">
+      <button id="btn-download">Download</button>
+      <button id="btn-retry-decrypt" class="ghost" hidden>Decrypt again (no PS5 needed)</button>
+    </div>
+  </section>
+
+  <section id="s-job" hidden>
+    <h2 id="job-title">Working</h2>
+    <p id="job-stage" class="stage"></p>
+    <p id="job-power" class="box warn" hidden>Press the PS5’s power button for about one second (don’t hold it). The PS5 asks for this to allow the transfer.</p>
+    <div id="job-accounts" hidden>
+      <p>This PS5 has Wukong saves under more than one account. Pick yours:</p>
+      <ul class="list" id="accounts"></ul>
+    </div>
+    <progress id="job-progress" hidden></progress>
+    <div id="job-error" class="box bad" hidden></div>
+    <div class="row">
+      <button id="btn-cancel" class="ghost" hidden>Cancel</button>
+    </div>
+    <details>
+      <summary>Details</summary>
+      <pre id="job-log"></pre>
+    </details>
+  </section>
+
+  <section id="s-saves" hidden>
+    <h2><span class="n">4</span> Your saves</h2>
+    <p class="hint" id="saves-meta"></p>
+    <table>
+      <thead><tr><th>Save</th><th>Saved on PS5</th><th>Status</th><th>Main file</th><th></th></tr></thead>
+      <tbody id="slots"></tbody>
+    </table>
+    <p id="skipped" class="hint"></p>
+    <div id="files" hidden>
+      <h3 id="files-title"></h3>
+      <table class="files">
+        <thead><tr><th>File</th><th>Size</th><th>Looks like</th><th>First bytes</th></tr></thead>
+        <tbody id="files-body"></tbody>
+      </table>
+    </div>
+    <h3>Report</h3>
+    <p class="hint">The report says which title ID your PS5 uses and what is inside each decrypted save (file names, sizes and the first 16 bytes of each file). It has no account ID, no PS5 address and no save data beyond those bytes. Send it to the developer to help with the next step.</p>
+    <div class="row">
+      <button id="btn-report">Show report</button>
+      <button id="btn-report-save" class="ghost" hidden>Save report as a file</button>
+      <button id="btn-report-copy" class="ghost" hidden>Copy</button>
+    </div>
+    <pre id="report" hidden></pre>
+  </section>
+</main>
+
+<footer>
+  <p><strong>Wukong Save Editor</strong> is a modified, unofficial version of Save Garage. It is not made, checked or supported by NotHGM.</p>
+  <p>Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage) · <a href="https://savegarage.dev/support" target="_blank" rel="noopener noreferrer">Support Save Garage</a></p>
+  <p>Free software under the GNU GPL v3 with additional terms (see NOTICE). Not affiliated with Game Science or Sony Interactive Entertainment.</p>
+  <details id="credits">
+    <summary>Credits and licence</summary>
+    <p>Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)</p>
+    <p>Everyone Save Garage credits, as listed in its NOTICE and CREDITS.md:</p>
+    <pre id="credits-text">Loading…</pre>
+  </details>
+  <p class="row"><button id="btn-quit" class="ghost" hidden>Quit</button></p>
+</footer>
+</body>
+</html>
