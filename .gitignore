@@ -24,3 +24,6 @@ mm-hq*.zip
 wukong-report*.json
 wukong-*.zip
 /wukong-gamefiles/
+
+# test run logs (tools/wse-watch-tests.ps1 shows their progress)
+/.test-logs/

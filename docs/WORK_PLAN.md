@@ -150,25 +150,42 @@ Stop here if GarlicSaves refuses Wukong saves; report back before any other work
 ---
 
 ## Phase 3 — Map the save format (research)
-Branch: `phase-3-format` (notes + a read-only parser)
+Branch: `phase-3-format` (notes + a read-only parser). Started 20 Dec 2026, before Phase 1b (the user's choice).
 
 Tasks
-- [ ] Check for a game-level layer on the inner file first (Phase 2 found a protobuf-like header, then high-entropy
-      data; see Phase 2's findings):
-      - Does it start with the Unreal save magic `GVAS`? If yes, it's a plain UE save.
-      - If not: check for compression headers (zlib `78 9C`/`78 DA`, Oodle, LZ4), high entropy (encryption),
-        or a header/footer with a size or checksum. Document what wraps it.
-- [ ] Compare with PC Wukong saves (`ArchiveSaveFile.X.sav`) and existing PC research or editors (check their
-      licences before reusing anything). If the PS5 inner file matches the PC format, reuse that knowledge.
-- [ ] Get two decrypted saves from the user: one before and one after a single small change (e.g. spend exactly some
-      Will; pick up one item; level up once). Diff them to locate each value.
-- [ ] Map: health, stamina, mana; Will; items and materials (IDs + counts); level, sparks, skill points.
-- [ ] Record each field: path or offset, type, valid range, and anything that must change with it (checksums, totals).
-- [ ] Write `docs/wukong-save-format.md` and a read-only parser that prints these values.
+- [x] Check for a game-level layer on the inner file first: not GVAS, not compressed. The file is protobuf
+      `{1: header, 2: payload}`; the payload is XOR-ed with a fixed 8-byte key (found from the user's save by
+      frequency analysis, 19 Dec), and header field 1 is an MD5 of the stored payload plus a fixed salt, which the
+      game checks on load.
+- [x] Compare with PC Wukong saves and existing PC research: the PS5 file is the same format as PC's
+      `ArchiveSaveFile.<n>.sav`. WukongMM and ltkien0105's black-myth-wukong-save-editor (both MIT, credited in
+      `CREDITS.md`) give the key, the salt, the field names and the limits; every part we use was checked against the
+      user's save. Facts only, no code copied, apart from the level table (MIT notice in `engine/wukongformat.py`).
+- [ ] ~~Get two decrypted saves from the user and diff them~~: not needed for the main values, since the PC research
+      gives their paths and the EXP check confirms level and EXP. Kept as the fallback if the user's in-game values
+      don't match.
+- [x] Map: level, EXP, sparks, Will, items (ID, carried, stored), stat pills used, spirits, talents, relics,
+      playthrough, play time. Health, stamina and mana aren't stored: the game works them out from the level, stat
+      pills, relics and gear.
+- [x] Record each field: path, type, limits and what must change with it: `docs/wukong-save-format.md`.
+- [x] Write `docs/wukong-save-format.md` and a read-only parser that prints these values: `engine/wukongformat.py`
+      (`python engine/main.py --mod wukongformat <file>`), `GET /api/wukong/values`, and on the page the **Values** button
+      and the **Saves on this computer** list (`GET /api/wukong/downloads`: any download kept here, no PS5 needed).
 
 Done when
-- [ ] The parser reads the user's values correctly (user confirms against the game).
-- [ ] Any game-level layer can be undone and redone byte-for-byte (round-trip test: unpack → repack → identical file).
+- [x] The parser reads the user's values correctly: the user confirmed level 66, Will 77,913, 1 unspent spark and
+      first playthrough against the game (20 Dec 2026), on the save downloaded 19 Dec 2026.
+- [x] Any game-level layer can be undone and redone byte-for-byte: `pack(unpack(x)) == x` on the user's real save
+      and in `tests/test_wse_phase3.py`; after a change, `pack` recomputes the checksum.
+
+Findings (20 Dec 2026)
+- The user's save: level 66, 3,547 EXP in the level, 188,544 in total (188,544 − 3,547 = 184,997 = the EXP to reach
+  level 66: the field map and the level table are right on PS5), Will 77,913, 1 spark, 121 items, 4 stat pill types,
+  29 spirits, 52 talents, 3 relics, game build 23672.
+- Private data in the save: the PSN user name (`.1.1.1.2`) and the PSN account ID (header field 12). `values()` and the
+  page leave both out.
+- Item names are only IDs in the save; names come from the game's tables (belonging to Game Science). Decide in
+  Phase 4 how to show them.
 
 ---
 

@@ -3,8 +3,20 @@
 Save Garage is made by [NotHGM](https://github.com/NotHGM) and builds on the work of the projects and people below. The
 app's Credits view lists the same projects and contributors.
 
-**Contents:** [Built on](#built-on) · [Contributors](#contributors) · [Research and saves](#research-and-saves) ·
-[Reporters and testers](#reporters-and-testers) · [Art, fonts and icons](#art-fonts-and-icons) · [Licence](#licence)
+**Contents:** [Wukong Save Editor](#wukong-save-editor) · [Built on](#built-on) · [Contributors](#contributors) ·
+[Research and saves](#research-and-saves) · [Reporters and testers](#reporters-and-testers) ·
+[Art, fonts and icons](#art-fonts-and-icons) · [Licence](#licence)
+
+## Wukong Save Editor
+
+Wukong Save Editor is a modified, unofficial version of Save Garage for Black Myth: Wukong; it is not made or supported
+by NotHGM. Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage). Everyone credited in the rest of this
+file is credited for Save Garage, which this app is built on. These projects are credited for the Wukong parts:
+
+| Project | By | Licence | What Wukong Save Editor uses |
+|---|---|---|---|
+| **[WukongMM](https://github.com/aloneGtz/WukongMM)** | WukongMM contributors | MIT | The save format research in its `docs/SAVE_FORMAT.md` (commit 2091187): the checksum and its salt, the XOR key, the header's and the payload's field names and paths, what the game checks on load, and the limits for edits. Facts only; no code copied. See `docs/wukong-save-format.md`. |
+| **[black-myth-wukong-save-editor](https://github.com/ltkien0105/black-myth-wukong-save-editor)** | [ltkien0105](https://github.com/ltkien0105) | MIT | The level table (`EXP_TO_NEXT` in `engine/wukongformat.py`, from `bmw-save-core.js` at commit a24bb6a, MIT notice in that file), and its notes on stat pills, relics and spirits. |
 
 ## Built on
 

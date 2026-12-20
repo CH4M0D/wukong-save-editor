@@ -25,6 +25,7 @@ import keepawake
 import brand                                # Wukong Save Editor: name, data folder, which upstream services are on
 gtatitles = brand.titles_module()           # Wukong Save Editor: the game's title IDs (wukongtitles), same interface
 import wukongsave                           # Wukong Save Editor: the save's files, read-only (Phase 2)
+import wukongformat                         # Wukong Save Editor: the save file's layout and values (Phase 3)
 
 MAX_RECOVERY = 32 * 1024 * 1024
 # secapp-160: the largest request body taken at all (the biggest upload is encsave.MAX_UPLOAD, 192 MiB), and the largest
@@ -6039,6 +6040,49 @@ def wukong_report():
                              private=[p for p in private if p])
 
 
+def wukong_downloads():
+    """GET /api/wukong/downloads (Wukong Save Editor, Phase 3): every download kept on this computer, from any PS5
+    (offline_backups(): no PS5 needed, none opened), with its decrypted game saves (ArchiveSaveFile<n>), newest first:
+    [{id, date, console (its name), saves: [{file, label}]}]. Reads folder names only."""
+    names = console_names()
+    out = []
+    for key, path in offline_backups().items():
+        device, date = key.split('/')
+        saves = []
+        try:
+            for d in sorted((path / 'dec').iterdir()):
+                if d.is_dir() and SLOT_RE.fullmatch(d.name) and d.name.startswith(wukongsave.GAME_SAVE):
+                    saves.append({'file': d.name, 'label': wukongsave.slot_label(d.name)})
+        except OSError:
+            pass
+        out.append({'id': key, 'date': date, 'console': names.get(device.upper()) or 'PS5', 'saves': saves})
+    out.sort(key=lambda x: (x['date'], x['id']), reverse=True)
+    return out
+
+
+def wukong_values(file, download=None):
+    """GET /api/wukong/values (Wukong Save Editor, Phase 3): what a decrypted game save holds, read-only, as (status,
+    answer). file: the save's image name (sdimg_ArchiveSaveFile1). download: an id from wukong_downloads(), read in
+    place without opening it; without it, the download open now. Leaves out the PSN name and account (wukongformat)."""
+    if download:
+        path = offline_backups().get(download) if isinstance(download, str) else None
+        top = path / 'dec' / file if path is not None and SLOT_RE.fullmatch(file or '') else None
+    else:
+        slot = slot_by_file(file) if STATE['session'] else None
+        top = Path(slot['dir']) if slot and slot.get('dir') else None
+    if top is None or not top.is_dir():
+        return 404, {'error': 'no_slot'}
+    main = wukongsave.main_file(wukongsave.files(top))
+    if not main:
+        return 409, {'error': 'no_save_file'}
+    try:
+        save = wukongformat.read_file(top / main['path'])
+    except (OSError, ValueError) as e:          # wukongformat.FormatError is a ValueError
+        return 409, {'error': 'not_a_game_save', 'detail': scrub(str(e))}
+    return 200, {'file': file, 'label': wukongsave.slot_label(file), 'download': download or None,
+                 'values': wukongformat.values(save)}
+
+
 def job_download(reuse=False):
     c = STATE['console']
     if not STATE['paired']:
@@ -10685,6 +10729,12 @@ class H(BaseHTTPRequestHandler):
             fname = 'wukong-%s-%s.zip' % (wukongsave.slot_label(slot['file']), Path(STATE['session']).name)
             return self._send(200, raw=data, ctype='application/zip',
                               headers={'Content-Disposition': 'attachment; filename="%s"' % re.sub(r'[^A-Za-z0-9_.-]', '_', fname)})
+        if path == '/api/wukong/values':               # Wukong Save Editor, Phase 3: what a decrypted save holds (read-only)
+            q = parse_qs(url.query)
+            code, answer = wukong_values((q.get('file') or [''])[0], (q.get('download') or [None])[0])
+            return self._send(code, answer)
+        if path == '/api/wukong/downloads':            # Wukong Save Editor, Phase 3: the downloads kept here (no PS5 needed)
+            return self._send(200, {'downloads': wukong_downloads()})
         if path == '/api/update/notes':                # the latest release's notes, as plain text, for the update prompt
             return self._send(200, UPDATER.notes())
         if path == '/api/state':
