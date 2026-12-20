@@ -140,6 +140,24 @@ From the checks above, and the limits WukongMM and ltkien0105 tested in the game
 - Item and pill counts have no known in-game maximum here. Their limits are safe ones; going above what the game lets
   you carry can stop you picking up more of that item.
 
+## Copying progress into another slot (Phase 5)
+
+**`ShareArchiveSaveFile`** (104 bytes on the user's PS5): the same two outer fields, but its header is
+`{1: a UUID, 2: Md5Str of its payload (same salt), 3: 1}` and its payload (XOR-ed like a slot's) has fields 5, 6 and 7,
+a few bytes each. Its UUID is the `SharedArchiveUid` (header field 13) of the user's slot 1: every slot points at the
+shared save, and the shared save doesn't hold the slots' `ArchiveUid`s. ✅ (read on the user's save, 20 Dec 2026)
+
+**What `engine/wukongsend.py` does.**
+- The spare slot's new file is slot 1's file (payload as Phase 4 left it, or as downloaded), with one header field
+  from the spare slot: its own `ArchiveUid` (field 9), so no two slots share one. The checksum is recomputed.
+  `keepSlotId: false` copies slot 1's ID too, byte for byte, for a second test if the game refuses the first.
+- Refused: two saves of different accounts (fields 12 and 13 differ); a spare slot with as much play time as the save
+  going in, or more (so slot 1, the one played most, is never written over); a bad checksum on either side.
+- Only the save file changes. The spare slot keeps its own `sce_sys/param.sfo`, `keystone` and `chives.json`, so the
+  image is rebuilt for that slot's own save folder name.
+- The PS5's backup copy of the spare slot (`sdimg_sce_bu_ArchiveSaveFile<n>`) goes back as downloaded, as upstream
+  does for every image it doesn't change. ❓ Whether the PS5 or the game ever reads that copy over a good save.
+
 ## Open questions
 
 - ❓ Whether a PC save can replace a PS5 save. The layout is the same; header field 12 holds the platform account, and
@@ -148,5 +166,5 @@ From the checks above, and the limits WukongMM and ltkien0105 tested in the game
   to be decided in Phase 4.
 - ✅ Wukong on PS5 keeps more than one slot (`ArchiveSaveFile<n>`): the user's New Game (20 Dec 2026) autosaved into a
   new slot and left slot 1 alone. The new slot's image name is confirmed on the next download.
-- ❓ Whether a slot's save can be moved into another slot (slot 1's progress put in slot 2's image). Nothing in the
-  header known so far names the slot, but it is untested.
+- ✅ A slot's save can be moved into another slot: slot 1's progress put in slot 2's image, with slot 2's own
+  `ArchiveUid`, loads in the game on the user's PS5 (20 Dec 2026).
