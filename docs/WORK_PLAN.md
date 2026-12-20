@@ -235,12 +235,12 @@ Tasks
 - [x] Put slot 1's progress (Phase 4's edited copy, or as downloaded) into the spare slot: `engine/wukongsend.py`,
       `POST /api/wukong/copy-to-slot`, written as upstream's edited folder (`mod/<image>/`) with its encrypt mark.
       Undo: upstream's `POST /api/restore {"slot": ...}` (checked on a copy of the real download).
-- [~] Encrypt the edited save to the user's account through GarlicSaves (as Save Garage does at send-back): upstream's
-      `POST /api/send-prep`, wired to "Get ready to send". Not run yet (it needs the real slot 2 from a new download).
+- [x] Encrypt the edited save to the user's account through GarlicSaves (as Save Garage does at send-back): upstream's
+      `POST /api/send-prep`, wired to "Get ready to send" (20 Dec 2026: done in about 30 s).
 - [x] Before the transfer: check the images (`GET /api/wukong/send-check`): PFS magic, whole 64 KiB blocks, size vs
       the downloaded image, the changed slot different from it, and every other image byte for byte as downloaded.
       Title and account: the encrypt is made for the account in the slot's own param.sfo (upstream), not checked again.
-- [~] Send back through Data Transfer using Save Garage's unchanged transfer code. Tick only User data, never console
+- [x] Send back through Data Transfer using Save Garage's unchanged transfer code. Tick only User data, never console
       settings (Save Garage 1.61.0 behaviour). Wired to "Send to PS5" (upstream's `/api/upload`); refused while
       `brand.SEND_TO_PS5` is off.
 - [ ] Clear safety steps in the UI: USB console backup first (the user has no PS Plus) and the app's untouched copy
@@ -257,6 +257,8 @@ User test steps
 4. Load the edited save in Wukong; check the value, save in-game, reload.
 
 Done when
+- [x] Send-back works on 14.42 (20 Dec 2026): all Wukong saves deleted on the PS5, the package sent (7 of 7 files),
+      slot 1 back as it was and slot 2 holding slot 1's progress (unedited); both load at level 66.
 - [ ] An edited save loads in Wukong on the user's PS5 and survives save-and-reload.
 
 ---

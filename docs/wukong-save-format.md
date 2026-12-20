@@ -166,6 +166,5 @@ shared save, and the shared save doesn't hold the slots' `ArchiveUid`s. ✅ (rea
   to be decided in Phase 4.
 - ✅ Wukong on PS5 keeps more than one slot (`ArchiveSaveFile<n>`): the user's New Game (20 Dec 2026) autosaved into a
   new slot and left slot 1 alone. The new slot's image name is confirmed on the next download.
-- ❓ Whether a slot's save can be moved into another slot (slot 1's progress put in slot 2's image). Nothing in the
-  header known so far names the slot, and `ShareArchiveSaveFile` doesn't list the slots (below), but it is untested
-  on the console: Phase 5's first test.
+- ✅ A slot's save can be moved into another slot: slot 1's progress put in slot 2's image, with slot 2's own
+  `ArchiveUid`, loads in the game on the user's PS5 (20 Dec 2026).

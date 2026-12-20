@@ -49,11 +49,14 @@ GTA-only code is disconnected, not deleted, until the app is proven to work for 
 | User's PS5 firmware | **14.42** (`14420001`; Data Transfer forced the update on 19 Dec 2026, was 14.40) |
 | Download works on 14.42 | **Confirmed** on the user's PS5 (19 Dec 2026): pair, power button, 6 files in ~9 min over a phone hotspot |
 | Download works on 14.40.00.05 | Confirmed in Save Garage README |
-| Send-back on 14.40 / 14.42 | 14.40.00.05 **confirmed working** upstream (#126 closed 6 Dec 2026: stalls fixed by 5 GHz Wi-Fi or a cable). 14.42 **not confirmed**: #634 open; the maintainer says failures right after the update are usually the free GarlicSaves queue being overloaded (20 Dec 2026). Our fork has all of upstream 1.66.0's send-back code (base 83b428f) |
-| User has a PS Plus account | **No** (corrected 19 Dec 2026). No cloud backup. Safety net instead: the app's untouched copy of the downloaded images and the PS5's own full backup to a USB drive (Settings > System > Back Up and Restore) |
+| Send-back on 14.40 / 14.42 | 14.40.00.05 **confirmed working** upstream (#126 closed 6 Dec 2026: stalls fixed by 5 GHz Wi-Fi or a cable). 14.42 **confirmed on the user's PS5** (20 Dec 2026): all 7 images of Wukong's package sent, the game loads both slots. Upstream #634 (14.42) is still open; the maintainer puts those failures down to the free GarlicSaves queue. Our fork has all of upstream 1.66.0's send-back code (base 83b428f) |
+| User has a PS Plus account | **Yes since 20 Dec 2026** (was No on 19 Dec): Wukong's saved data uploaded to PS Plus cloud storage before the first send-back, as the safety net, with auto-sync to be off during the test. Also the app's untouched copy of the downloaded images |
 | Wukong has manual saves | **No** (user, 19 Dec 2026): it saves by itself |
 | Wukong on PS5 has separate save slots | **Yes** (user, 20 Dec 2026): a New Game autosaved into a new slot and left the first one alone. Its image name (`sdimg_ArchiveSaveFile2`?) is confirmed on the next download. Plan for Phase 5: put slot 1's progress (edited) into this second slot; slot 1 itself is never edited |
 | Data Transfer sends back the game's whole save folder | **From upstream** (engine/removedsaves.py; GTA VI): one package per title; the PS5 takes it only once that game's saves are deleted on it ("nothing to receive" otherwise), and then holds exactly the images sent. So slot 1 goes back too, byte for byte as downloaded (`wukongsend.check_transfer` proves it). Whether deleting only slot 2 is enough on Wukong is **untested** |
+| A slot's progress copied into another slot loads | **Yes** (user, 20 Dec 2026): slot 1 (level 66) put into slot 2 with slot 2's own ArchiveUid, sent back with all Wukong saves deleted first; both slots load at level 66 |
+| Send-back steps on the PS5 | Learned 20 Dec 2026: never press the PS5's power button during a send (the app presses the sending side's; pressing it put the PS5 in rest mode and ended the first try, 0 of 7 files); in Data Transfer tick **User data** only, never Console Settings |
+| PS5 can delete one Wukong slot | **No** (user, 20 Dec 2026): Settings › Saved Data (PS5) › Delete offers Wukong's saved data as one item, no per-slot choice |
 | User has a GarlicSaves account | Yes |
 | User's computer | Windows PC on the same network as the PS5 |
 
