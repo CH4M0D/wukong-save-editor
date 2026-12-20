@@ -16,7 +16,9 @@ asked. One header field is taken from the slot it goes into: ArchiveUid (field 9
 share one (keep_slot_id=False copies slot 1's ID too, for a second test if the game refuses the first). The checksum is
 recomputed (wukongformat.pack). Both saves must be the same account's (header fields 12 and 13: the account and the
 shared save it points to), and the slot written over must hold less play time than the save put into it, so the real
-save (the one played most) can't be written over by mistake, nor a slot with the same progress."""
+save (the one played most) can't be written over by mistake, nor a slot with the same progress. The one exception is
+a known spare (spare=True): a slot this app copied into before, which then holds the copied progress plus whatever was
+played in it since (engine/app.py wukong_spares)."""
 import hashlib
 from pathlib import Path
 
@@ -55,14 +57,14 @@ def summary(save):
     return {'level': v['level'], 'playSeconds': v['playSeconds'], 'playthrough': v['playthrough'], 'will': v['will']}
 
 
-def transplant(source_raw, target_raw, keep_slot_id=True):
+def transplant(source_raw, target_raw, keep_slot_id=True, spare=False):
     """(the bytes to write as the target slot's save file, info). source_raw: the save whose progress goes in (as
     downloaded, or Phase 4's edited copy); target_raw: the save that is in the target slot now. Checked by verify()."""
     src, tgt = _load(source_raw, 'source'), _load(target_raw, 'target')
     if _field(src, H_ACCOUNT) != _field(tgt, H_ACCOUNT) or _field(src, H_SHARED_UID) != _field(tgt, H_SHARED_UID):
         raise SendError('other_account', 'the two saves are not the same account\'s')
     before, after = summary(tgt), summary(src)
-    if (before['playSeconds'] or 0) >= (after['playSeconds'] or 0):
+    if not spare and (before['playSeconds'] or 0) >= (after['playSeconds'] or 0):
         raise SendError('target_has_more_progress', 'the slot written over has %s s played, the save put in %s s'
                         % (before['playSeconds'], after['playSeconds']))
     new = wf.unpack(source_raw)
@@ -74,7 +76,7 @@ def transplant(source_raw, target_raw, keep_slot_id=True):
             kept = True
     out = wf.pack(new)
     verify(source_raw, target_raw, out, kept)
-    return out, {'from': after, 'replaces': before, 'slotIdKept': kept,
+    return out, {'from': after, 'replaces': before, 'slotIdKept': kept, 'knownSpare': bool(spare),
                  'sha256': hashlib.sha256(out).hexdigest(), 'size': len(out)}
 
 

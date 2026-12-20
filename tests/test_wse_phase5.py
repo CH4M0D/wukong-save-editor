@@ -244,6 +244,24 @@ class Endpoints(unittest.TestCase):
             code, got = self.post('/api/wukong/copy-to-slot', {'from': S1, 'to': S2})
             self.assertEqual(got['error'], 'busy')
 
+    def test_a_known_spare_may_have_more_play_time(self):
+        # slot 2 was copied into in an earlier download and played since: more play time than slot 1 now
+        played = save_file(archive().replace(struct.pack('<f', 176840.0), struct.pack('<f', 180000.0))).replace(UID1, UID2)
+        (self.dec2 / 'ue4savegame.dpx.sav').write_bytes(played)
+        code, got = self.post('/api/wukong/copy-to-slot', {'from': S1, 'to': S2})
+        self.assertEqual(got['error'], 'target_has_more_progress')         # not known as a spare yet
+        earlier = self.sess.parent / '20261219-110000' / 'mod'
+        earlier.mkdir(parents=True)
+        (earlier / (S2 + '.edits.json')).write_text(json.dumps({app.WUKONG_COPY: {'toFile': S2, 'fromFile': S1}}))
+        (earlier / (S1 + '.edits.json')).write_text(json.dumps({app.WUKONG_COPY: {'toFile': S2}}))   # names another file
+        code, got = self.post('/api/wukong/copy-to-slot', {'from': S1, 'to': S2})
+        self.assertEqual(code, 200, got)
+        self.assertTrue(got['copies'][0]['knownSpare'])
+        self.assertEqual(app.wukong_spares(self.sess), ({S2}, {S1}))
+        # slot 2 now has more play time than slot 1, but slot 1 was copied from: the real save, never written over
+        code, got = self.post('/api/wukong/copy-to-slot', {'from': S2, 'to': S1})
+        self.assertEqual(got['error'], 'protected_save')
+
     def test_still_nothing_sent(self):
         self.assertFalse(brand.SEND_TO_PS5)
         self.post('/api/wukong/copy-to-slot', {'from': S1, 'to': S2})

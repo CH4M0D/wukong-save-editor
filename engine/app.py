@@ -6148,6 +6148,25 @@ def wukong_open_download():
     return Path(STATE['session'])
 
 
+def wukong_spares(sess):
+    """(spares, sources) from every download of this PS5 (mod/<image>.edits.json with WUKONG_COPY): the slots this app
+    put another slot's progress into (the player's spares), and the slots it copied from (the real saves). A spare may
+    be written over again although it has more play time than the save going in (it was played since the copy); a
+    source, never (wukong_copy_to_slot: protected_save), whatever the play times."""
+    out, sources = set(), set()
+    root = source_snapshot(Path(sess)).parent
+    for f in sorted(root.glob('*/mod/*' + SAVED_EDITS[0])):
+        try:
+            info = json.loads(f.read_text('utf-8')).get(WUKONG_COPY)
+        except (OSError, ValueError, AttributeError):
+            continue
+        if isinstance(info, dict) and info.get('toFile') == f.name[:-len(SAVED_EDITS[0])]:
+            out.add(info['toFile'])
+            if isinstance(info.get('fromFile'), str):
+                sources.add(info['fromFile'])
+    return out - sources, sources
+
+
 def wukong_copy_to_slot(body):
     """POST /api/wukong/copy-to-slot (Wukong Save Editor, Phase 5): {from, to, edited?, keepSlotId?} -> the progress of
     save `from` (its Phase 4 edited copy when edited is true and there is one, else as downloaded) put into slot `to` of
@@ -6166,6 +6185,9 @@ def wukong_copy_to_slot(body):
     src_slot, dst_slot = slot_by_file(src_name), slot_by_file(dst_name)
     if not src_slot or not dst_slot:
         raise Fail('no_slot')
+    spares, sources = wukong_spares(sess)
+    if dst_name in sources:                     # a save this app copied from is the real save: never written over
+        raise Fail('protected_save', wukongsave.slot_label(dst_name))
     _, src_path = wukong_source(src_name)
     _, dst_path = wukong_source(dst_name)
     raw = src_path.read_bytes()
@@ -6175,7 +6197,8 @@ def wukong_copy_to_slot(body):
         if data is not None:
             raw, used_edited = data, True
     try:
-        out, info = wukongsend.transplant(raw, dst_path.read_bytes(), keep_slot_id=keep_id)
+        out, info = wukongsend.transplant(raw, dst_path.read_bytes(), keep_slot_id=keep_id,
+                                          spare=dst_name in spares)
     except wukongsend.SendError as e:
         raise Fail(e.code, scrub(e.detail))
     inner = dst_path.relative_to(Path(dst_slot['dir'])).as_posix()

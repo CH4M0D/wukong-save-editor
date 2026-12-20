@@ -53,6 +53,7 @@
     no_slot: 'That save isn’t in this download.',
     target_has_more_progress: 'That slot has as much play time as the save you are putting in, or more, so it isn’t written over. Pick the spare slot.',
     other_account: 'The two saves are from different PS5 accounts.',
+    protected_save: 'That is your real save (progress was copied from it before), so it is never written over.',
     not_a_game_save: 'That file isn’t a game save.',
     bad_source: 'The save you are copying has a wrong checksum, so it isn’t used.',
     bad_target: 'The slot’s own save has a wrong checksum, so it isn’t replaced.',
