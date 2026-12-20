@@ -49,7 +49,9 @@
     selection_changed: 'The download changed. The page has been refreshed.',
     internal: 'Something went wrong inside the app.',
     no_session: 'Download your saves first (step 3).',
-    bad_slot: 'Pick two different game saves.',
+    bad_slot: 'Pick two game saves (or the same spare slot twice, to send its own edits back).',
+    not_a_spare: 'Only a spare slot (one this app put progress into before) can take its own edits back. Your real save never changes.',
+    no_edited_copy: 'That slot has no edited copy yet: open it, change values, and click “Save edits to a copy” first.',
     no_slot: 'That save isn’t in this download.',
     target_has_more_progress: 'That slot has as much play time as the save you are putting in, or more, so it isn’t written over. Pick the spare slot.',
     other_account: 'The two saves are from different PS5 accounts.',
@@ -490,8 +492,9 @@
       } else if (was) sel.value = was;
     }
     const copies = r.copies || [];
-    text('copy-status', copies.length ? copies.map((c) => `${c.toFile.replace(/^sdimg_/, '')} holds the progress of ` +
-      `${c.fromFile.replace(/^sdimg_/, '')}${c.edited ? ' (edited)' : ''}: level ${c.from.level}, ${fmtHours(c.from.playSeconds)} played` +
+    text('copy-status', copies.length ? copies.map((c) => `${c.toFile.replace(/^sdimg_/, '')} holds ` +
+      (c.fromFile === c.toFile ? 'its own edited copy' : `the progress of ${c.fromFile.replace(/^sdimg_/, '')}${c.edited ? ' (edited)' : ''}`) +
+      `: level ${c.from.level}, ${fmtHours(c.from.playSeconds)} played` +
       `${c.slotIdKept ? '' : ' (with the slot ID copied too)'}.`).join(' ') : 'No slot changed yet.');
     show('btn-undo-copy', copies.length > 0);
     $('btn-copy').disabled = busy || running || saves.length < 2;
