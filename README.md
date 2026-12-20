@@ -69,6 +69,8 @@ you've used, so change those.
 3. It installs for your Windows user only, with no administrator rights. Start **Wukong Save Editor** from the Start menu.
 4. If Windows Firewall asks, allow it on **private networks**. The PS5 has to reach the app.
 
+<a id="how-to-use-it"></a>
+
 ## 🎮 How to use it
 
 ![The start of the page: sign in, pick your PS5, download](docs/screenshots/1-start.png)
