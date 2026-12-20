@@ -281,9 +281,12 @@ Done when
 Branch: `phase-6-release`
 
 - [ ] README guide with steps, screenshots of our app only, warnings and the firmware notes.
-- [ ] Windows build (portable zip and/or installer), checksums, GitHub release. The desktop app was renamed in Phase 1b
-      without a build: build it (the workflow, unsigned), and redo the installer art (`make_installer_art.py` still
-      expects Save Garage's wordmark and the GTA sunset, both removed), and set the installer's `SITE`.
+- [x] Windows build: the workflow builds it, unsigned (20 Dec 2026, run 50607375657, first try): the app folder, the
+      portable zip and `WukongSaveEditor-0.1.0-windows-x64-setup.exe`. Fixed first: the app packs `ui-lite` (it had only
+      the GTA page), file names and the installer carry our version (`appVersion` 0.1.0), no Save Garage relay token,
+      installer art drawn from our icon and name.
+- [?] The user installs it on their PC and the app opens (tray window, page, our name and icon).
+- [ ] Set the installer's `SITE` once the repository is public; checksums and a GitHub release.
 - [ ] Our own project URL in `brand.PROJECT_URL` (User-Agent) once the repository is public.
 - [ ] The PS5 still shows "Save Garage Pairing" when pairing (fixed in vendor/poc, which we don't change): ask NotHGM /
       earthonion whether that is fine for a fork, or whether they'd make the name a setting upstream.
