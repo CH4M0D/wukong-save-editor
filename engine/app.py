@@ -6139,6 +6139,26 @@ def wukong_edit_reset(body):
     return wukong_values(body.get('file'), body.get('download'))[1]
 
 
+# Wukong Save Editor (Phase 1b): the API this build answers, which is what ui-lite and the desktop window use. The rest
+# is Save Garage's GTA VI features (money, cheats, garage, missions, looks, 3D, maps, Xbox, VODKA, PC and other
+# platforms...): their code stays in the tree so upstream fixes still merge, but here they answer 404 not_in_this_build.
+WUKONG_API = frozenset((
+    '/api/state', '/api/quit', '/api/cancel', '/api/update/restart',
+    '/api/signin', '/api/signin/cancel', '/api/signout',
+    '/api/discover', '/api/console', '/api/pair', '/api/pair/forget',
+    '/api/download', '/api/choose-account', '/api/decrypt-slot', '/api/pending-decrypt', '/api/retry-decrypt',
+    '/api/send-prep', '/api/upload', '/api/restore',
+    '/api/wukong/credits', '/api/wukong/report', '/api/wukong/export', '/api/wukong/downloads', '/api/wukong/values',
+    '/api/wukong/edit', '/api/wukong/edit/reset', '/api/wukong/edit/export',
+    '/api/wukong/copy-to-slot', '/api/wukong/send-check',
+))
+
+
+def in_this_build(path):
+    """Whether this build answers path: every page file, and in the Wukong build only the API in WUKONG_API."""
+    return brand.GAME != 'wukong' or not path.startswith('/api/') or path in WUKONG_API
+
+
 WUKONG_COPY = 'wukongCopy'                      # in a slot's saved edits (mod/<image>.edits.json): what was copied in
 
 
@@ -8761,7 +8781,7 @@ def job_upload(target=None, ipv4=False, global_ipv6=False, overwrite=False):
     env = {'DT_METADATA': str(up / 'generated-metadata.db'), 'DT_ASSETS': str(assets), 'DT_MANIFEST': str(up / 'generated-upload-manifest.json'),
            'DT_UPLOAD_KIND': 'save', 'DT_LOG': str(up / 'dt-source.log'), 'DT_PAIRING_PREFIX': str(prefix_path()), 'DT_EXPECTED_HOST_ID': c['hostId'],
            'DT_AUTO_POWER': '1', 'DT_PORT': str(DT_PORTS['command']), 'DT_DATA_PORT': str(DT_PORTS['data']),
-           'DT_DISCOVERY_PORT': str(DT_PORTS['discovery']), "DT_HOST_NAME": "Save Garage",
+           'DT_DISCOVERY_PORT': str(DT_PORTS['discovery']), "DT_HOST_NAME": brand.TRANSFER_NAME,
            'DT_ORACLE_HOST': '127.0.0.1', 'DT_ORACLE_PORT': str(relay().port), 'DT_SYSTEM_VERSION': c['firmware']}
     if sys.platform.startswith('linux'):    # linuxsend-160: the PS5 the search listener's report is about (no answer to it)
         env['DT_CONSOLE_HOST'] = c['host']
@@ -10811,6 +10831,8 @@ class H(BaseHTTPRequestHandler):
             if TOKEN and not path.startswith('/api/') and self._local_only(token=False):
                 return self._send(403, raw=CLOSED_PAGE, ctype='text/html; charset=utf-8')
             return self._send(403, {'error': 'forbidden'})
+        if not in_this_build(path):                 # Wukong Save Editor: GTA VI features are switched off here
+            return self._send(404, {'error': 'not_in_this_build'})
         if path.startswith(('/api/xbox/', '/api/platform/', '/api/vodka/')):
             return self._xbox('GET', url)
         if path.startswith('/api/local-enc/'):
@@ -11304,6 +11326,8 @@ class H(BaseHTTPRequestHandler):
     def _do_post(self):
         if not self._local_only():
             return self._send(403, {'error': 'forbidden'})
+        if not in_this_build(urlsplit(self.path).path):     # Wukong Save Editor: GTA VI features are switched off here
+            return self._send(404, {'error': 'not_in_this_build'})
         try:
             n = int(self.headers.get('Content-Length') or 0)
             if not 0 <= n <= MAX_BODY:          # secapp-160: a negative length read until the connection closed
@@ -12108,7 +12132,7 @@ def main():
         faulthandler.cancel_dump_traceback_later()
     except Exception:
         pass
-    print('Save Garage running: ' + url, flush=True)
+    print(brand.START_LINE + url, flush=True)
     pagecheck.problems((PAGE or UI), fresh=True, say=say_log)   # the page's own files missing: said in the log at once
     if DEV_KEY:
         print('Using the worker key in %s (development and tests only).' % garlic.DEV_KEY_ENV, flush=True)

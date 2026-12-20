@@ -1,8 +1,8 @@
 #!/bin/bash
-# Builds Save Garage for Windows, the desktop app, on Linux (or macOS or Windows with bash) with the .NET 10 SDK:
-#   build/Save Garage/                                   the app folder: Save Garage.exe, WebView2Loader.dll, app\
-#   build/SaveGarage-<engine>-windows-x64-desktop.zip    that folder zipped (unzip anywhere, double-click Save Garage.exe)
-#   build/SaveGarage-<engine>-windows-x64-setup.exe      the installer (build_installer.sh: NSIS, from electron-builder's
+# Builds Wukong Save Editor for Windows, the desktop app, on Linux (or macOS or Windows with bash) with the .NET 10 SDK:
+#   build/Wukong Save Editor/                                   the app folder: Wukong Save Editor.exe, WebView2Loader.dll, app\
+#   build/WukongSaveEditor-<engine>-windows-x64-desktop.zip    that folder zipped (unzip anywhere, double-click Wukong Save Editor.exe)
+#   build/WukongSaveEditor-<engine>-windows-x64-setup.exe      the installer (build_installer.sh: NSIS, from electron-builder's
 #                                                        cache; installs per user, no administrator rights)
 #
 #   ./build.sh                          engine from the newest Windows release zip in ../../save-garage/build_out/release
@@ -11,7 +11,7 @@
 #                                       engine built from a save-garage folder (offline, from the cached embeddable Python
 #                                       and wheels in its build_out/cache, or --cache), with an engine patch applied to
 #                                       the copy (e.g. ../engine-desktop-shell.patch)
-#   ./build.sh --shell-only             just the program (build/shell/Save Garage.exe)
+#   ./build.sh --shell-only             just the program (build/shell/Wukong Save Editor.exe)
 #   --out DIR                           put the app folder, the zip and the setup in DIR instead of build/
 #   --no-installer                      skip the setup
 #
@@ -48,14 +48,14 @@ export NUGET_PACKAGES="$HERE/.nuget/packages"
 
 # the icon is save-garage's own (assets/icon.ico: 16 to 256 px; icon-256.png for the start-up screen)
 if [ -f "$SG/assets/icon.ico" ]; then
-  cp "$SG/assets/icon.ico" src/SaveGarage.Desktop/Assets/app.ico
-  cp "$SG/assets/icon-256.png" src/SaveGarage.Desktop/Assets/icon-256.png
+  cp "$SG/assets/icon.ico" src/WukongSaveEditor.Desktop/Assets/app.ico
+  cp "$SG/assets/icon-256.png" src/WukongSaveEditor.Desktop/Assets/icon-256.png
 fi
 
 echo "== the program (dotnet publish win-x64, self-contained, single file)"
 rm -rf build/shell
-nice -n 10 dotnet publish src/SaveGarage.Desktop -c Release -o build/shell --nologo -v quiet -p:ContinuousIntegrationBuild=true
-python3 tools/peinfo.py "build/shell/Save Garage.exe" | head -3
+nice -n 10 dotnet publish src/WukongSaveEditor.Desktop -c Release -o build/shell --nologo -v quiet -p:ContinuousIntegrationBuild=true
+python3 tools/peinfo.py "build/shell/Wukong Save Editor.exe" | head -3
 [ "$MODE" = shell ] && exit 0
 
 echo "== the app folder"
@@ -64,23 +64,23 @@ if [ "$MODE" = source ]; then
   [ -n "$PATCH" ] && ARGS+=(--patch "$PATCH")
   [ -n "$CACHE" ] && ARGS+=(--cache "$CACHE")
 else
-  [ -n "$ZIP" ] || ZIP=$(ls -t "$SG"/build_out/release/SaveGarage-*-windows-x64.zip 2>/dev/null | head -1)
+  [ -n "$ZIP" ] || ZIP=$(ls -t "$SG"/build_out/release/WukongSaveEditor-*-windows-x64.zip 2>/dev/null | head -1)
   [ -n "$ZIP" ] || { echo "no Windows release zip found: build one with save-garage/scripts/package_release.sh, or use --source"; exit 1; }
   ARGS=(--zip "$ZIP")
 fi
 mkdir -p "$OUT"
-python3 tools/assemble.py --shell build/shell --out "$OUT/Save Garage" "${ARGS[@]}"
+python3 tools/assemble.py --shell build/shell --out "$OUT/Wukong Save Editor" "${ARGS[@]}"
 # Official builds carry the key-relay token (savegarage.dev failover), like scripts/package_release.sh does for the
 # web zip (GitHub issue #60: the installer was missing it). A --zip build inherits it from the zip; a --source build
 # has none in the source tree, so copy it from the build host here. No token file -> none shipped, relayworker stays off.
-if [ ! -f "$OUT/Save Garage/app/relay.token" ] && [ -f "$HOME/.config/savegarage-relay/token.hex" ]; then
-  cp "$HOME/.config/savegarage-relay/token.hex" "$OUT/Save Garage/app/relay.token"
+if [ ! -f "$OUT/Wukong Save Editor/app/relay.token" ] && [ -f "$HOME/.config/savegarage-relay/token.hex" ]; then
+  cp "$HOME/.config/savegarage-relay/token.hex" "$OUT/Wukong Save Editor/app/relay.token"
   echo "== added relay.token to the app (savegarage.dev relay failover)"
 fi
 
-VERSION=$(python3 -c "import json, sys; print(json.load(open(sys.argv[1]))['version'])" "$OUT/Save Garage/app/build.json")
-OUTZIP="$OUT/SaveGarage-$VERSION-windows-x64-desktop.zip"
-python3 - "$OUT" "Save Garage" "$OUTZIP" <<'PY'
+VERSION=$(python3 -c "import json, sys; print(json.load(open(sys.argv[1]))['version'])" "$OUT/Wukong Save Editor/app/build.json")
+OUTZIP="$OUT/WukongSaveEditor-$VERSION-windows-x64-desktop.zip"
+python3 - "$OUT" "Wukong Save Editor" "$OUTZIP" <<'PY'
 import os, sys, zipfile
 parent, folder, archive = sys.argv[1:]
 with zipfile.ZipFile(archive, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
@@ -90,10 +90,10 @@ with zipfile.ZipFile(archive, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
             path = os.path.join(root, name)
             z.write(path, os.path.relpath(path, parent))
 PY
-ls -la "$OUT/Save Garage" "$OUTZIP"
-du -sh "$OUT/Save Garage"
+ls -la "$OUT/Wukong Save Editor" "$OUTZIP"
+du -sh "$OUT/Wukong Save Editor"
 
 if [ "$INSTALLER" = 1 ]; then
   echo "== the installer"
-  ./build_installer.sh "$OUT/Save Garage"
+  ./build_installer.sh "$OUT/Wukong Save Editor"
 fi

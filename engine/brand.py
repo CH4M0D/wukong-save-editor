@@ -21,6 +21,13 @@ UNOFFICIAL = ('Wukong Save Editor is a modified, unofficial version of Save Gara
               'It is not made or supported by NotHGM.')
 SG_SUPPORT_URL = 'https://savegarage.dev/support'     # Save Garage's own support page: linked as it is, never repointed
 
+# The name the PS5 lists in Data Transfer when this app sends a save back (DT_HOST_NAME of vendor/poc's dt_source: 1 to
+# 32 printable ASCII characters). Upstream sends 'Save Garage'. The pairing entry stays "Save Garage Pairing": that one
+# is fixed inside vendor/poc, which this fork never changes (CLAUDE.md).
+TRANSFER_NAME = APP_NAME
+# The line the engine prints once it serves the page; the desktop window waits for it (StartWatch.cs).
+START_LINE = APP_NAME + ' running: '
+
 # The per-user data folder of a packaged build. Never Save Garage's own ('SaveGarage'): the two apps must not share
 # settings, a GarlicSaves sign-in, a PS5 pairing or backups.
 DATA_DIR_NAME = APP_ID

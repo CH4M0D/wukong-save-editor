@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""Save Garage's Windows installer art, made from the app's own art and design tokens.
+"""Wukong Save Editor's Windows installer art, made from the app's own art and design tokens.
 
   installer/make_installer_art.py --app <app folder> --icon <icon PNG> --out <folder> [--preview]
 
---app is the app folder the installer ships (build/<version>/Save Garage/app): its ui/tokens.css gives the colours,
+--app is the app folder the installer ships (build/<version>/Wukong Save Editor/app): its ui/tokens.css gives the colours,
 ui/art/wordmark.svg the logo, ui/art/texture-sunset-palms-1600.webp the sunset, and ui/fonts/archivo-display.woff2
 the titles' typeface. So the installer always looks like the version it installs. --icon is the desktop app's icon
-(src/SaveGarage.Desktop/Assets/icon-256.png, which build.sh copies from save-garage/assets).
+(src/WukongSaveEditor.Desktop/Assets/icon-256.png, which build.sh copies from save-garage/assets).
 
 Writes into --out:
   sidebar-<pct>.bmp   the full-height sidebar of the welcome and finish pages (and the uninstaller's)
   header-<pct>.bmp    the right end of the header strip on the progress page
   horizon.bmp         the sunset line under that header; the installer stretches it to the window's width
   ArchivoSG.ttf       Archivo at the UI's heading weight and width, renamed so it can't clash with an installed Archivo
-  art.nsh             the colours and the bitmap sizes, for SaveGarage.nsi
+  art.nsh             the colours and the bitmap sizes, for WukongSaveEditor.nsi
 --preview also writes preview-*.png (the 100% and 200% art, and a mock of the welcome page) for a quick look.
 
 Why one bitmap per display scale (<pct> = 100, 125, 150, 175, 200, 250 and 300): Windows can't scale a BMP well
@@ -292,7 +292,7 @@ def display_font(app, out, weight, width):
     name = f['name']
     keep = {0, 13, 14}
     name.names = [n for n in name.names if n.nameID in keep]
-    for nid, text in ((1, 'Archivo SG'), (2, 'Regular'), (3, 'Archivo SG Regular (Save Garage installer)'),
+    for nid, text in ((1, 'Archivo SG'), (2, 'Regular'), (3, 'Archivo SG Regular (Wukong Save Editor installer)'),
                       (4, 'Archivo SG'), (6, 'ArchivoSG-Regular')):
         name.setName(text, nid, 3, 1, 0x409)
         name.setName(text, nid, 1, 0, 0)
@@ -313,7 +313,7 @@ def save_bmp(img, path):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    ap.add_argument('--app', required=True, type=Path, help='the app folder (build/<version>/Save Garage/app)')
+    ap.add_argument('--app', required=True, type=Path, help='the app folder (build/<version>/Wukong Save Editor/app)')
     ap.add_argument('--icon', required=True, type=Path, help='the app icon as a PNG, 256 px')
     ap.add_argument('--out', required=True, type=Path)
     ap.add_argument('--preview', action='store_true')

@@ -28,6 +28,9 @@ It can edit a copy of a save and send it back to the PS5 into a spare save slot 
    as a New Game started for it, and send it back. Your real save goes back to the PS5 exactly as it was downloaded,
    checked file by file. The PS5 only takes saves back once Wukong's saved data is deleted on it, so back up to PS
    Plus cloud storage first. The steps are on the page.
+6. **Phase 1b (done):** clean-up. Save Garage's GTA VI artwork, banner, screenshots and logo are removed, and the app
+   has its own icon. Save Garage's GTA VI features are switched off in the engine. The PS5 lists the app as
+   "Wukong Save Editor" when it sends a save back. The Windows desktop app is renamed; its build is checked in Phase 6.
 
 ## How it works
 
@@ -42,8 +45,9 @@ the PS5.
   by itself), so a full PS5 backup is the safety net before anything is sent back.
   With PS Plus, upload the save to cloud storage too; without it, back up the PS5 to a USB drive
   (Settings > System > Back Up and Restore) before anything is sent back.
-- **Firmware 14.40:** downloading works. Sending a save back has **not been confirmed** on 14.40 (see Save Garage issue
-  #126, errors NW-102232-0, CE-112069-9, CE-120064-3). Don't update your PS5 firmware while this is being tested.
+- **PS5 system software:** downloading and sending back worked on **14.42** on our test PS5 (20 Dec 2026), and Save
+  Garage reports both working on 14.40. If a send stalls, use 5 GHz Wi-Fi or a cable. Never press the PS5's power
+  button during a send, and in Data Transfer tick **User data** only.
 
 ## Differences from Save Garage
 
@@ -53,8 +57,12 @@ the PS5.
 - Save Garage's hosted services (key relay, backup service, volunteer PS5 pool, waiting line) are off: they belong to
   Save Garage and we haven't asked to use them. The third-party Velocity failover is off too. If GarlicSaves is busy,
   the job waits or fails instead of going elsewhere.
-- A small page of its own (`ui-lite/`) instead of Save Garage's GTA VI page. Save Garage's page and its GTA VI
-  features stay in the source for now, unused, and will be removed.
+- A small page of its own (`ui-lite/`) instead of Save Garage's GTA VI page, and its own icon. Save Garage's GTA VI
+  features are switched off in the engine (they answer "not in this build"); their code stays in the source, unused,
+  so fixes from Save Garage still merge. Save Garage's GTA VI artwork, screenshots, banner and logo are removed.
+- The PS5 lists it as **"Wukong Save Editor"** when it sends a save back. Pairing still shows **"Save Garage
+  Pairing"**: that name is fixed in the transfer code this app reuses unchanged.
+- No "Sponsor" button: this project asks for no money.
 
 ## Run from source (Windows)
 

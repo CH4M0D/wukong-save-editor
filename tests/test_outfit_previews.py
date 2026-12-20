@@ -183,6 +183,7 @@ class PreviewUiHooks(unittest.TestCase):
         for cls in ('.opv-studio', '.wd-3d-link', '.of-art-tip', '.lightbox--outfit', '.of-card-stage', '.of-photo-pick'):
             self.assertIn(cls, css)
 
+    @unittest.skip('Wukong Save Editor: the GTA VI pictures are removed (Phase 1b)')
     def test_all_weapon_pictures_exist_on_disk(self):
         pics_line = [l for l in (ROOT / 'ui' / 'art' / 'pictures.js').read_text('utf-8').splitlines() if l.startswith('window.SG_ART')][0]
         art = json.loads(pics_line.split('=', 1)[1].strip().rstrip(';'))

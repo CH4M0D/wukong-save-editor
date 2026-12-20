@@ -210,10 +210,11 @@ These are not covered by the GPL, which covers Save Garage's own code and drawin
 
 - **GTA VI artwork and game images are (c) Rockstar Games / Take-Two Interactive**, used in a fan-made tool. Save
   Garage is not made, approved or endorsed by Rockstar Games or Take-Two Interactive.
-- [`ui/art/CREDITS.md`](ui/art/CREDITS.md) credits every image, with a link to its source and its uploader, and the
-  app shows the same credits in its Credits view.
+- Save Garage's `ui/art/CREDITS.md` credited every image, with a link to its source and its uploader. Wukong Save
+  Editor removed those images (and that file) in Phase 1b: this modified version contains no GTA VI artwork.
 - The Save Garage wordmark, the app icon and the gun and ammo icons were drawn for Save Garage. `tools/make_art.py`
-  draws the scene of the README banner; it contains no game assets.
+  draws the scene of Save Garage's README banner; it contains no game assets. Wukong Save Editor doesn't include
+  Save Garage's wordmark, icon or banner; its own icon (`assets/icon.*`, `ui-lite/icon.svg`) is its own drawing.
 
 ## Licence
 

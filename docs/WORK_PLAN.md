@@ -22,7 +22,8 @@ Status key: `[ ]` to do · `[x]` done · `[?]` blocked or waiting on the user
 - [x] Put `CLAUDE.md` at the repo root and this file at `docs/WORK_PLAN.md`.
 - [x] Python 3.12 installed; project venv in `.venv` (`requirements.txt` + `requirements-dev.txt`).
 - [x] PS5 firmware recorded: 14.40.
-- [ ] Do not update the PS5 firmware until send-back is confirmed (see Phase 5).
+- [x] Do not update the PS5 firmware until send-back is confirmed (see Phase 5). (Data Transfer itself forced 14.42
+      on 19 Dec 2026; send-back was then confirmed on 14.42 on 20 Dec 2026.)
 
 ---
 
@@ -58,37 +59,44 @@ from savegarage.dev; `pagecheck.py` links.
 Done when
 - [x] App starts from source on Windows with our name, our data folder, no updater, our user agent
       (checked here: page title, footer, `/api/state` update auto off / idle, backup and pool unavailable).
-- [?] User confirms it starts on their PC (`.venv\Scripts\python engine\main.py --open`).
+- [x] User confirms it starts on their PC (`.venv\Scripts\python engine\main.py --open`): used for every phase since.
 
 ---
 
 ## Phase 1b — Rebrand and clean up (after Phase 2 passes)
-Branch: `phase-1b-cleanup`
+Branch: `phase-1b-cleanup` (20 Dec 2026, after Phase 5; the user chose: pictures removed and GTA features switched
+off, GTA code kept; the PS5's send name renamed; the desktop app renamed, its build left for Phase 6)
 
 Tasks
-- [ ] Rename the app everywhere it shows a name (UI title, window title, README, build/package names, data folder name
-      so it never shares Save Garage's data folder).
-- [ ] Rename the native Windows wrapper `desktop/windows` (`SaveGarage.Desktop`, `SaveGarage.nsi` installer, icons)
-      and `.github/workflows/windows-release.yml` (it is wired to Save Garage's SignPath signing; disable signing or
-      set up our own).
-- [ ] New logo/icon (simple placeholder is fine).
-- [ ] README: what the app is, the exact attribution line, "modified, unofficial version of Save Garage, not made or
-      supported by NotHGM", link to https://savegarage.dev/support, credits for everyone in `NOTICE`/`CREDITS.md`,
-      warnings (Sony terms, backups, single-player only), and the firmware 14.40 send-back caveat.
-- [ ] Same attribution + "unofficial" notice in the app footer and Credits view.
-- [ ] Remove GTA VI artwork and screenshots (`ui/art`, `assets/banner*`, `assets/screens`, weapon/vehicle pictures)
-      and update `NOTICE`'s artwork section to match.
-- [ ] Disconnect GTA-only features (money, cheats, garage/cars, missions, looks, 3D viewer, VODKA/Xbox paths) from
-      the UI and startup path behind a clean boundary; keep their files for now. Transfer + GarlicSaves core remains.
-- [ ] Disable the auto-updater, or point it at our own GitHub releases with our own signing key.
-- [ ] Set our own GarlicSaves user agent (`garlic.user_agent`).
-- [ ] Repoint Save Garage's own backup-service settings only if we are allowed to use them; otherwise turn the fallback
-      off and say so in the README.
+- [x] Rename the app everywhere it shows a name. Page title, footer, README and data folder: Phase 1a. Now also the
+      engine's start-up line (`brand.START_LINE`), the name the PS5 lists when a save is sent back
+      (`brand.TRANSFER_NAME`, passed as vendor/poc's own `DT_HOST_NAME` setting), the Windows Firewall rules
+      (`Wukong Save Editor PS5 ...`; rules named `Save Garage PS5 ...` still count), the build scripts, and the GitHub
+      issue and pull request templates. The pairing entry stays "Save Garage Pairing": it is fixed inside vendor/poc.
+- [x] Rename the native Windows wrapper: `desktop/windows/src/WukongSaveEditor.Desktop` (namespace, exe
+      "Wukong Save Editor.exe", window ID, mutexes, its own folder), `installer/WukongSaveEditor.nsi` (publisher, no
+      savegarage.dev link), and `.github/workflows/windows-release.yml` (Save Garage's SignPath jobs removed; it builds
+      unsigned). The names the engine reads stay (`SAVEGARAGE_*` variables, `X-SaveGarage-Token`). Not built here (no
+      .NET): checked in Phase 6.
+- [x] New logo/icon: a staff in front of a sun disc (`assets/icon.svg`, PNGs, `.ico`, `.icns`; `ui-lite/icon.svg`;
+      the desktop app's icon). Save Garage's icon and wordmark are gone (NOTICE term 4).
+- [x] README: done in Phase 1a; now also Phase 1b, the 14.42 / 14.40 notes, what's switched off, the PS5 name.
+- [x] Same attribution + "unofficial" notice in the app footer and Credits view (Phase 1a, `ui-lite`).
+- [x] Remove GTA VI artwork and screenshots: `ui/art` (all pictures, and its CREDITS.md), `ui/map/land.webp`,
+      `assets/banner*`, `assets/scene.svg`, `assets/screens`, `docs/media`. NOTICE's artwork section and CREDITS.md say so.
+- [x] Disconnect GTA-only features: the engine answers only our page's API (`WUKONG_API` in `engine/app.py`); every
+      other endpoint (money, cheats, garage, missions, looks, 3D, maps, Xbox, VODKA, other platforms...) answers
+      404 `not_in_this_build`. Their files stay, so upstream fixes still merge; the GTA test build is unchanged.
+- [x] Disable the auto-updater (Phase 1a).
+- [x] Set our own GarlicSaves user agent (Phase 1a).
+- [x] Backup service and Save Garage's other hosted services off, said in the README (Phase 1a).
+- [x] No Sponsor button: `.github/FUNDING.yml` (it pointed at Save Garage's payment page) removed.
 
 Done when
-- [ ] App starts from source on Windows, shows our name, and the Credits view shows the attribution line.
-- [ ] No GTA artwork left (`git grep` / file listing checked).
-- [ ] Existing tests that cover the kept core still pass; tests for removed features are removed with them.
+- [x] App starts from source on Windows, shows our name, and the Credits view shows the attribution line (checked
+      here on a spare port: "Wukong Save Editor running: ...", page title, our icon, a GTA endpoint refused).
+- [x] No GTA artwork left: `tests/test_wse_brand.py` lists every tracked picture; only our icon's files are left.
+- [x] Existing tests that cover the kept core still pass; tests for removed features are removed with them.
 
 ---
 
@@ -273,7 +281,12 @@ Done when
 Branch: `phase-6-release`
 
 - [ ] README guide with steps, screenshots of our app only, warnings and the firmware notes.
-- [ ] Windows build (portable zip and/or installer), checksums, GitHub release.
+- [ ] Windows build (portable zip and/or installer), checksums, GitHub release. The desktop app was renamed in Phase 1b
+      without a build: build it (the workflow, unsigned), and redo the installer art (`make_installer_art.py` still
+      expects Save Garage's wordmark and the GTA sunset, both removed), and set the installer's `SITE`.
+- [ ] Our own project URL in `brand.PROJECT_URL` (User-Agent) once the repository is public.
+- [ ] The PS5 still shows "Save Garage Pairing" when pairing (fixed in vendor/poc, which we don't change): ask NotHGM /
+      earthonion whether that is fine for a fork, or whether they'd make the name a setting upstream.
 - [ ] Confirm every licence item from `CLAUDE.md` once more.
 - [ ] Tell the Save Garage developer and the GarlicSaves Discord about the project.
 - [ ] Plan for staying in sync with upstream Save Garage (transfer and GarlicSaves fixes).

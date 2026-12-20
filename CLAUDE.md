@@ -14,7 +14,9 @@ We keep Save Garage's approach and swap the GTA VI parts for Wukong:
 The work plan, with phases, tasks and done-checks, is in `docs/WORK_PLAN.md`. Always work on the phase the user names.
 Agreed order: Phase 1a (minimum rebrand) → Phase 2 (download + decrypt) → Phase 3 (save format; the user chose it
 before Phase 1b on 20 Dec 2026) → Phase 1b (full cleanup) → Phase 4 onwards.
-GTA-only code is disconnected, not deleted, until the app is proven to work for Wukong.
+GTA-only code is disconnected, not deleted (user's choice in Phase 1b, 20 Dec 2026): the Wukong build answers only
+`WUKONG_API` in `engine/app.py` (404 `not_in_this_build` otherwise); GTA pictures are deleted. Add a new endpoint the
+page uses to `WUKONG_API`, or it is refused (a test checks the page against it).
 
 ## Non-negotiable rules
 - **Licence.** GPL-3.0 plus the additional terms in `NOTICE` (section 7). Keep `NOTICE`. Keep this exact line, unchanged
@@ -64,7 +66,9 @@ GTA-only code is disconnected, not deleted, until the app is proven to work for 
 ## Our own files
 - `engine/brand.py`: name, version, data folder name, user agent, attribution text, and the switches
   `UPDATES_ENABLED`, `SG_HOSTED_SERVICES`, `VELOCITY_FAILOVER` (all off). Change fork behaviour here first.
-  Also `SEND_TO_PS5` (on since Phase 5, 20 Dec 2026, after the user's go), `GAME` ('wukong'), `UI_DIR` ('ui-lite').
+  Also `SEND_TO_PS5` (on since Phase 5, 20 Dec 2026, after the user's go), `GAME` ('wukong'), `UI_DIR` ('ui-lite'),
+  `TRANSFER_NAME` (what the PS5 lists when a save is sent back; vendor/poc's `DT_HOST_NAME` setting) and `START_LINE`
+  (the start-up line the desktop window waits for). The pairing entry stays "Save Garage Pairing" (fixed in vendor/poc).
 - `engine/wukongtitles.py`: Wukong's title IDs (same interface as `gtatitles`). `engine/wukongsave.py`: read-only
   listing of a decrypted save, the report and the export zip. Both used through hooks in `engine/app.py`.
 - `engine/wukongformat.py`: the save file's layout (unpack/pack, lossless, checksum) and read-only `values()`;
@@ -82,7 +86,8 @@ GTA-only code is disconnected, not deleted, until the app is proven to work for 
   a slot copied from is the real save, never written over (`wukong_spares`, `protected_save`).
 - `engine/wukongitems.py`: item names and types for the edit page (`itemInfo` in `/api/wukong/values`); only
   `EDITABLE` types can be changed, recipes, key/story items and unknown IDs are locked (`not_editable`).
-- `ui-lite/`: the small page the engine serves (no images, no 3D). `ui/` is upstream's GTA page, no longer served.
+- `ui-lite/`: the small page the engine serves (no images, no 3D). `ui/` is upstream's GTA page, no longer served,
+  its pictures deleted (Phase 1b). Our icon: `assets/icon.svg` (PNGs, `.ico`, `.icns` rendered from it), `ui-lite/icon.svg`.
 - `tests/test_wse_brand.py`: guards the fork's identity, switches and attribution. `tests/test_wse_phase2.py`: Phase 2.
   `tests/test_wse_phase3.py`: Phase 3, `tests/test_wse_phase4.py`: Phase 4, `tests/test_wse_phase5.py`: Phase 5 (set `WSE_REAL_SAVE` to a real save to run
   their real-save tests; never commit one).
@@ -114,7 +119,8 @@ GTA-only code is disconnected, not deleted, until the app is proven to work for 
 - `vendor/poc`: GarlicTransfer by earthonion (PS5 Data Transfer code). Don't modify.
 - `desktop/windows`: native Windows wrapper (C# WebView2, `SaveGarage.Desktop`, NSIS installer `SaveGarage.nsi`),
   added in 83b428f; built by `.github/workflows/windows-release.yml` with gated SignPath signing for Save Garage.
-  Rename in Phase 1b; never reuse their signing setup.
+  Renamed in Phase 1b to `desktop/windows/src/WukongSaveEditor.Desktop` and `installer/WukongSaveEditor.nsi`, not built
+  yet (no .NET here; Phase 6). Their SignPath jobs are removed from the workflow; never reuse their signing setup.
 - Run from source: `python -m venv .venv`, `.venv\Scripts\pip install -r requirements.txt`,
   `.venv\Scripts\python engine\main.py --open` (Python 3.10+, curl).
 
