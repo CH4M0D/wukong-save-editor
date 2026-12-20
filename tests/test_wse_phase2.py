@@ -406,7 +406,9 @@ class LitePage(unittest.TestCase):
     def test_light_and_plain(self):
         page = (LITE / 'index.html').read_text('utf-8')
         self.assertNotRegex(page, r'<script(?![^>]*\bsrc=)')      # no inline script (the page's CSP has none)
-        self.assertNotIn('<img', page)
+        # no pictures but our own icon beside the name (Phase 1b): never GTA artwork
+        self.assertEqual(page.count('<img'), 1)
+        self.assertIn('<img class="logo" src="icon.svg"', page)
         self.assertNotRegex(page, r'(?i)gta|rockstar')
         total = sum(f.stat().st_size for f in LITE.iterdir() if f.is_file())
         self.assertLess(total, 100 * 1024)
