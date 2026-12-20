@@ -7,7 +7,7 @@
 - check_transfer(): every image that isn't meant to change goes back byte for byte as downloaded; the changed one is a
   PS5 save image of the same size, different from the download.
 - The endpoints: the copy goes into the slot's edited folder (mod/, upstream's layout), marked to be encrypted; dec/,
-  orig/ and the slot copied from are never written. Still nothing is sent to the PS5 (brand.SEND_TO_PS5 is off).
+  orig/ and the slot copied from are never written, and the copy sends nothing (a send is the player's own click).
 The user's real save runs the last test when WSE_REAL_SAVE points at it (never committed)."""
 import hashlib
 import json
@@ -187,7 +187,7 @@ class Endpoints(unittest.TestCase):
         before = self.check()
         self.assertTrue(before['ok'])
         self.assertEqual([s['file'] for s in before['saves']], [S1, S2])
-        self.assertFalse(before['sendEnabled'])
+        self.assertTrue(before['sendEnabled'])
         code, got = self.post('/api/wukong/edit', {'file': S1, 'changes': {'will': 123456}})
         self.assertEqual(code, 200, got)
         code, got = self.post('/api/wukong/copy-to-slot', {'from': S1, 'to': S2})
@@ -262,10 +262,11 @@ class Endpoints(unittest.TestCase):
         code, got = self.post('/api/wukong/copy-to-slot', {'from': S2, 'to': S1})
         self.assertEqual(got['error'], 'protected_save')
 
-    def test_still_nothing_sent(self):
-        self.assertFalse(brand.SEND_TO_PS5)
+    def test_copy_sends_nothing(self):
         self.post('/api/wukong/copy-to-slot', {'from': S1, 'to': S2})
-        code, got = self.post('/api/upload', {})
+        self.assertNotEqual(app.JOB.get('kind'), 'upload')          # the copy starts no send
+        with patch.object(brand, 'SEND_TO_PS5', False):
+            code, got = self.post('/api/upload', {})
         self.assertEqual(got['error'], 'send_disabled')
 
     def test_page_has_the_send_steps(self):
@@ -273,8 +274,12 @@ class Endpoints(unittest.TestCase):
         html = (ROOT / 'ui-lite' / 'index.html').read_text('utf-8')
         for word in ("'/api/wukong/copy-to-slot'", "'/api/wukong/send-check'", "'/api/send-prep'", "'/api/restore'"):
             self.assertIn(word, js)
-        for id_ in ('s-send', 'copy-from', 'copy-to', 'btn-copy', 'btn-prep', 'btn-undo-copy', 'send-images', 'btn-send'):
+        for id_ in ('s-send', 'copy-from', 'copy-to', 'btn-copy', 'btn-prep', 'btn-undo-copy', 'send-images', 'btn-send',
+                    'send-steps'):
             self.assertIn('id="%s"' % id_, html)
+        # what the first send-backs taught (20 Dec 2026): User data only, never the PS5's power button, delete first
+        for words in ('User data', 'Console Settings', 'power button', 'Console Storage', 'Auto-Sync'):
+            self.assertIn(words, html)
 
 
 @unittest.skipUnless(os.environ.get('WSE_REAL_SAVE'), 'set WSE_REAL_SAVE to a real ue4savegame.dpx.sav')

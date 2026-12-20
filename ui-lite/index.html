@@ -14,7 +14,7 @@
 <header>
   <h1>Wukong Save Editor</h1>
   <p class="sub">Black Myth: Wukong saves on PS5 · <span id="version"></span></p>
-  <p class="note">This version downloads your saves, edits a copy on this computer and can get a throw-away slot ready to send. <strong>Sending to the PS5 is turned off in this version.</strong></p>
+  <p class="note">This version downloads your saves, edits a copy on this computer and sends it back into a spare save slot. <strong>Your real save goes back to the PS5 exactly as it was downloaded.</strong></p>
 </header>
 
 <main>
@@ -182,6 +182,20 @@
       <button id="btn-prep">Get ready to send</button>
     </div>
     <div class="box warn">
+      <h3>Sending back to the PS5</h3>
+      <ol class="steps" id="send-steps">
+        <li><strong>Back up first.</strong> With PS Plus, upload Wukong’s saved data to cloud storage, and turn off
+          <strong>Auto-Sync Saved Data</strong> (Settings › Saved Data and Game/App Settings) until you have checked the result.</li>
+        <li>Don’t play Wukong between the download and the send: what goes back is what you downloaded.</li>
+        <li>After <strong>Get ready to send</strong>, delete Wukong’s saved data on the PS5: Settings › Saved Data and
+          Game/App Settings › Saved Data (PS5) › Console Storage › Delete › Black Myth: Wukong. The PS5 only takes the
+          saves back when none are on it, and it deletes them all together.</li>
+        <li>Click <strong>Send to PS5</strong>, then on the PS5 open Data Transfer (Settings › System › System Software ›
+          Data Transfer) and pick “Save Garage”. Tick <strong>User data</strong> only, never Console Settings.</li>
+        <li><strong>Don’t press the PS5’s power button while sending.</strong> The app presses it for the sending side.
+          Pressing it puts the PS5 in rest mode and ends the transfer.</li>
+        <li>When every file has arrived the PS5 restarts. Load the spare slot, play until the game saves, and load it again.</li>
+      </ol>
       <p id="send-status"></p>
       <button id="btn-send" disabled>Send to PS5</button>
     </div>

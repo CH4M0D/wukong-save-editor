@@ -243,7 +243,7 @@ Tasks
 - [x] Send back through Data Transfer using Save Garage's unchanged transfer code. Tick only User data, never console
       settings (Save Garage 1.61.0 behaviour). Wired to "Send to PS5" (upstream's `/api/upload`); refused while
       `brand.SEND_TO_PS5` is off.
-- [ ] Clear safety steps in the UI: USB console backup first (the user has no PS Plus) and the app's untouched copy
+- [x] Clear safety steps in the UI (step 5's list): PS Plus cloud backup first (the user took PS Plus for it) and the app's untouched copy
       of the download. Wukong has no manual saves, so find out in Phase 3 whether it has separate save slots
       (ArchiveSaveFile.0-N on PC) that could serve as a spare.
 - [x] Log the console's data-channel requests (as Save Garage 1.52.0 does) so failures can be reported upstream:
@@ -262,7 +262,10 @@ Done when
 - [x] An edited save loads in Wukong on the user's PS5 (20 Dec 2026): slot 1's edited copy (Will 9,999,999, 80 sparks,
       stat pills 1003/1004/1005/1157 at 10) put into slot 2 and sent; slot 2 loads with every change, a spark spent in
       the game works (the game saved). Slot 1 came back unchanged.
-- [ ] Survives quitting to the title screen and loading slot 2 again (user to confirm).
+- [x] Survives quitting to the title screen and loading slot 2 again (user, 20 Dec 2026: the edits stay, and the
+      spark spent in the game is kept, 80 → 79).
+- [x] Sending switched on in the code (`brand.SEND_TO_PS5`), the user's go; the page's step 5 lists what the tests
+      taught: back up to PS Plus first, delete Wukong's saved data, User data only, never the power button.
 
 ---
 

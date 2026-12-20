@@ -251,9 +251,11 @@ class Endpoints(unittest.TestCase):
             self.assertEqual(got['error'], code_word, body)
         self.assertFalse((self.sess / 'wukong-edits').exists())
 
-    def test_still_nothing_sent(self):
-        self.assertFalse(brand.SEND_TO_PS5)
-        code, got = self.post('/api/upload', {})
+    def test_edits_send_nothing(self):
+        self.post('/api/wukong/edit', {'file': 'sdimg_ArchiveSaveFile1', 'download': DL, 'changes': {'will': 5}})
+        self.assertNotEqual(app.JOB.get('kind'), 'upload')          # an edit starts no send
+        with patch.object(brand, 'SEND_TO_PS5', False):
+            code, got = self.post('/api/upload', {})
         self.assertEqual(got['error'], 'send_disabled')
 
     def test_page_has_the_editor(self):

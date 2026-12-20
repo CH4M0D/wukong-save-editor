@@ -37,9 +37,10 @@ SG_HOSTED_SERVICES = False
 # busy. Upstream has it on by default; here it is off until the user chooses otherwise.
 VELOCITY_FAILOVER = False
 
-# Sending a save back to the PS5 (POST /api/upload). Off: phases 1 to 4 are read-only towards the console (CLAUDE.md).
-# Turned on in Phase 5 only, after the user says so.
-SEND_TO_PS5 = False
+# Sending a save back to the PS5 (POST /api/upload). Off in phases 1 to 4, which were read-only towards the console
+# (CLAUDE.md). On since Phase 5, after the user said so and the first send-backs worked on their PS5 (20 Dec 2026).
+# Off again refuses every send (send_disabled) and nothing else changes.
+SEND_TO_PS5 = True
 
 # The game this build edits. 'wukong': Black Myth: Wukong on PS5 (wukongtitles, wukongsave). 'gta' keeps Save Garage's
 # GTA VI handling, which stays in the tree, disconnected, so upstream fixes still merge. WSE_TEST_GAME=gta is for the

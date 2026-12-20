@@ -6,7 +6,7 @@
 - What a decrypted save holds (engine/wukongsave.py), on fake save folders: no layout is assumed.
 - The engine uses them in place of GTA VI's (engine/app.py hooks, the download worker).
 - The report the user sends back holds no account ID, user name or console address.
-- Nothing is sent to the PS5: POST /api/upload and job_upload refuse while brand.SEND_TO_PS5 is off.
+- POST /api/upload and job_upload refuse while brand.SEND_TO_PS5 is off (it is on since Phase 5).
 - The small page (ui-lite) is what the engine serves, with the attribution and no images or inline scripts."""
 import email.message
 import io
@@ -356,19 +356,21 @@ class RealDownloadNames(unittest.TestCase):
         self.assertEqual(app.prefetch_choice(slots), 'sdimg_ShareArchiveSaveFile')     # and one in the background
 
 
-class NothingSentToPs5(unittest.TestCase):
-    def test_switch_is_off(self):
-        self.assertFalse(brand.SEND_TO_PS5)
+class SendSwitch(unittest.TestCase):
+    """Sending is on since Phase 5 (the user's go, 20 Dec 2026); switched off, it refuses every send."""
+    def test_switch_is_on(self):
+        self.assertTrue(brand.SEND_TO_PS5)
 
-    def test_upload_endpoint_refuses(self):
-        with patch.dict(app.STATE, {'console': {'host': '192.0.2.10', 'hostId': 'AABBCCDDEEFF', 'firmware': '14400005',
-                                                'name': 'PS5'}, 'readyToUpload': True, 'localEdit': False}):
+    def test_upload_endpoint_refuses_when_off(self):
+        with patch.object(brand, 'SEND_TO_PS5', False), \
+                patch.dict(app.STATE, {'console': {'host': '192.0.2.10', 'hostId': 'AABBCCDDEEFF', 'firmware': '14400005',
+                                                   'name': 'PS5'}, 'readyToUpload': True, 'localEdit': False}):
             code, _, body = request('POST', '/api/upload')
         self.assertEqual(code, 409)
         self.assertEqual(json.loads(body)['error'], 'send_disabled')
 
-    def test_upload_job_refuses(self):
-        with self.assertRaises(app.Fail) as e:
+    def test_upload_job_refuses_when_off(self):
+        with patch.object(brand, 'SEND_TO_PS5', False), self.assertRaises(app.Fail) as e:
             app.job_upload()
         self.assertEqual(e.exception.code, 'send_disabled')
 

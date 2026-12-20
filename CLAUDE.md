@@ -64,7 +64,7 @@ GTA-only code is disconnected, not deleted, until the app is proven to work for 
 ## Our own files
 - `engine/brand.py`: name, version, data folder name, user agent, attribution text, and the switches
   `UPDATES_ENABLED`, `SG_HOSTED_SERVICES`, `VELOCITY_FAILOVER` (all off). Change fork behaviour here first.
-  Also `SEND_TO_PS5` (off until Phase 5), `GAME` ('wukong'), `UI_DIR` ('ui-lite').
+  Also `SEND_TO_PS5` (on since Phase 5, 20 Dec 2026, after the user's go), `GAME` ('wukong'), `UI_DIR` ('ui-lite').
 - `engine/wukongtitles.py`: Wukong's title IDs (same interface as `gtatitles`). `engine/wukongsave.py`: read-only
   listing of a decrypted save, the report and the export zip. Both used through hooks in `engine/app.py`.
 - `engine/wukongformat.py`: the save file's layout (unpack/pack, lossless, checksum) and read-only `values()`;
@@ -77,8 +77,9 @@ GTA-only code is disconnected, not deleted, until the app is proven to work for 
   own ArchiveUid kept, refused for another account or a target with as much play time) and the transfer checked image
   by image against orig/ (`check_transfer`); `POST /api/wukong/copy-to-slot` (writes upstream's `mod/<image>/` and
   its encrypt mark, never dec/ or orig/), `GET /api/wukong/send-check`. Undo is upstream's `POST /api/restore
-  {"slot": ...}`; encrypting is upstream's `POST /api/send-prep`; sending is upstream's `/api/upload`, refused while
-  `brand.SEND_TO_PS5` is off.
+  {"slot": ...}`; encrypting is upstream's `POST /api/send-prep`; sending is upstream's `/api/upload` (refused if
+  `brand.SEND_TO_PS5` is ever switched off). A slot copied into before is a known spare (may be written over again);
+  a slot copied from is the real save, never written over (`wukong_spares`, `protected_save`).
 - `ui-lite/`: the small page the engine serves (no images, no 3D). `ui/` is upstream's GTA page, no longer served.
 - `tests/test_wse_brand.py`: guards the fork's identity, switches and attribution. `tests/test_wse_phase2.py`: Phase 2.
   `tests/test_wse_phase3.py`: Phase 3, `tests/test_wse_phase4.py`: Phase 4, `tests/test_wse_phase5.py`: Phase 5 (set `WSE_REAL_SAVE` to a real save to run

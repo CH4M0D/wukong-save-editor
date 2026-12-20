@@ -230,7 +230,8 @@
     text('job-title', kind + (running ? '' : job.status === 'error' ? ': stopped' : job.status === 'done' ? ': done' : ''));
     text('job-stage', running ? (STAGE[job.stage] || job.stage || '') + (job.stageElapsed ? ` (${job.stageElapsed} s)` : '') :
       job.status === 'done' ? 'Done.' : '');
-    show('job-power', running && (job.needPower || job.stage === 'need_power'));
+    // a download asks for the PS5's power button; a send never does (the app presses the sending side's)
+    show('job-power', running && job.kind !== 'upload' && (job.needPower || job.stage === 'need_power'));
     const accounts = running && job.stage === 'choose_account' ? (job.accounts || []) : [];
     show('job-accounts', accounts.length > 0);
     $('accounts').replaceChildren(...accounts.map((a) => el('li', {}, [
@@ -487,7 +488,7 @@
     $('btn-send').disabled = busy || running || !r.sendEnabled || !r.ok || !copies.length;
     text('send-status', !r.sendEnabled ? 'Sending to the PS5 is turned off in this version. Everything up to here works without it, and nothing has been sent.'
       : !copies.length ? 'Put your progress into a slot first.' : !r.ok ? 'Get ready to send first, and check the table above.'
-        : 'Ready. Read the send steps you were given before you click.');
+        : 'Ready. Follow the steps above: back up, delete Wukong’s saved data on the PS5, then send.');
   }
   on('btn-copy', () => act(async () => {
     sendCheck = await api('/api/wukong/copy-to-slot', { from: $('copy-from').value, to: $('copy-to').value, edited: $('copy-edited').checked });
@@ -497,7 +498,9 @@
   }));
   on('btn-prep', () => act(() => api('/api/send-prep', {})));
   on('btn-send', () => act(async () => {
-    if (!window.confirm('Send to the PS5 now? Your saves on the PS5 are replaced by the package in the table.')) return;
+    if (!window.confirm('Send to the PS5 now?\n\nWukong’s saved data must already be deleted on the PS5, and you should have a ' +
+      'backup. The PS5 gets every save in the table. On the PS5: Data Transfer, pick “Save Garage”, tick User data only, ' +
+      'and don’t press the power button.')) return;
     await api('/api/upload', {});
   }));
 
