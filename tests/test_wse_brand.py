@@ -126,7 +126,7 @@ class AppSwitches(unittest.TestCase):
         self.assertIn("if (!u || window.SG_DEMO) { setHidden(pill, true); return; }", js)
         self.assertIn("if (S.state && S.state.update === null) { toast(", js)  # Help's Check for updates
         self.assertIn("Version ${st.app.version} (based on Save Garage ${st.version})", js)
-        self.assertEqual(app.brand.VERSION, '1.0.0')
+        self.assertEqual(app.brand.VERSION, '1.0.1')
 
     def test_velocity_failover_off(self):
         with patch.dict(os.environ, {'SAVEGARAGE_VELOCITY': 'on'}):
@@ -306,6 +306,29 @@ class OurNameEverywhere(unittest.TestCase):
         flow = (ROOT / '.github/workflows/windows-release.yml').read_text('utf-8')
         self.assertNotIn('\n  sign:', flow)                     # Save Garage's SignPath signing: never reused
         self.assertNotIn('SIGNPATH_API_TOKEN', flow)
+
+    def test_installer_compares_our_version(self):
+        # 1.0.0's setup compared the engine's version in app\build.json (1.65.0) with its own (1.0.0), took the
+        # installed copy for newer and kept its old app\ folder: the new window ran the old engine and page
+        import re
+        nsi = (ROOT / 'desktop/windows/installer/WukongSaveEditor.nsi').read_text('utf-8')
+        body = nsi.split('Function ${UN}sgAppVersion', 1)[1].split('FunctionEnd', 1)[0]
+        self.assertIn('\'"appVersion": "\'', body)
+        self.assertNotIn('\'"version": "\'', body)
+        self.assertNotIn('sgEngineVersion', nsi)
+        decide = nsi.split("; what's installed already", 1)[1].split('${VersionCompare}', 1)[0]
+        self.assertIn('Call sgAppVersion', decide)
+        self.assertNotIn('ReadRegStr', decide)              # earlier setups wrote the engine's version in DisplayVersion
+        assemble = (ROOT / 'desktop/windows/tools/assemble.py').read_text('utf-8')
+        self.assertIn("'appVersion': app_version", assemble)
+        self.assertIn("(app / 'engine' / 'brand.py')", assemble)
+        flow = (ROOT / '.github/workflows/windows-release.yml').read_text('utf-8')
+        self.assertIn("['appVersion']", flow)               # setup's VERSION is ours too
+        desk = ROOT / 'desktop/windows/src/WukongSaveEditor.Desktop'
+        self.assertIn('<Version>%s</Version>' % brand.VERSION, (desk / 'WukongSaveEditor.Desktop.csproj').read_text('utf-8'))
+        self.assertIn('version="%s.0"' % brand.VERSION, (desk / 'app.manifest').read_text('utf-8'))
+        self.assertRegex(brand.VERSION, r'^\d+\.\d+\.\d+$')
+        self.assertIn('version: %s\n' % brand.VERSION, (ROOT / 'CITATION.cff').read_text('utf-8'))
 
     def test_firewall_rules(self):
         import winfirewall

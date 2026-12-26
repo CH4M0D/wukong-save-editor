@@ -9,8 +9,8 @@ abstract: >-
   of Save Garage by NotHGM. It needs no jailbreak: the save moves between the PS5 and a computer through the console's
   own Data Transfer feature, and is decrypted and re-encrypted through GarlicSaves. It edits level, sparks, Will, stat
   pills and items, and documents the save format in docs/wukong-save-format.md.
-version: 1.0.0
-date-released: 2026-12-20
+version: 1.0.1
+date-released: 2026-12-26
 license: GPL-3.0-only
 repository-code: "https://github.com/CH4M0D/wukong-save-editor"
 keywords:
