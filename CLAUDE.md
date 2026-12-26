@@ -70,7 +70,9 @@ page uses to `WUKONG_API`, or it is refused (a test checks the page against it).
   `TRANSFER_NAME` (what the PS5 lists when a save is sent back; vendor/poc's `DT_HOST_NAME` setting) and `START_LINE`
   (the start-up line the desktop window waits for). `VERSION` (ours, 1.0.0 first public release; keep the desktop
   `.csproj`/`app.manifest` in step) and `PROJECT_URL` (this repository, public since 1.0.0, 20 Dec 2026).
-  The pairing entry stays "Save Garage Pairing" (fixed in vendor/poc).
+  `PAIR_NAME` ("Wukong Save Editor Pairing", what the PS5 lists while pairing): set by `engine/wukongpair.py`, which runs
+  vendor/poc's `dt_pair` unchanged with `HOST_NAME` and `emit` replaced (user's choice, 26 Dec 2026; the GTA build
+  still runs `poc.dt_pair`).
 - Releases: run the "Windows build (unsigned)" workflow on `main` after the merge, then publish its installer with
   `SHA256SUMS.txt` as a GitHub release tagged `v<VERSION>` on that commit. README screenshots come from made-up saves
   only (`docs/screenshots`), never the user's.

@@ -281,7 +281,33 @@ class OurNameEverywhere(unittest.TestCase):
         self.assertNotIn('"DT_HOST_NAME": "Save Garage"', src)
         html = (ROOT / 'ui-lite' / 'index.html').read_text('utf-8')
         self.assertIn('pick “Wukong Save Editor”', html)
-        self.assertIn('“Save Garage Pairing”', html)                 # pairing: fixed in vendor/poc, unchanged
+        self.assertIn('“Wukong Save Editor Pairing”', html)
+        self.assertNotIn('Save Garage Pairing', html)
+        js = (ROOT / 'ui-lite' / 'app.js').read_text('utf-8')
+        self.assertNotIn('Save Garage Pairing', js)
+        self.assertNotIn('pick “Save Garage”', js)
+        self.assertIn('“Wukong Save Editor”', js)                      # the send's own reminder
+
+    def test_ps5_lists_us_when_pairing(self):
+        # vendor/poc's dt_pair, unchanged, run under our name (engine/wukongpair.py, user's choice 26 Dec 2026)
+        import json
+        sys.path.insert(0, str(ROOT / 'vendor'))
+        import wukongpair
+        from poc import dt_pair
+        self.assertEqual(brand.PAIR_NAME, 'Wukong Save Editor Pairing')
+        self.assertEqual(dt_pair.HOST_NAME, b'Save Garage Pairing')              # vendor/poc as it is
+        with patch.object(dt_pair, 'HOST_NAME', dt_pair.HOST_NAME), patch.object(dt_pair, 'emit', dt_pair.emit):
+            wukongpair.install()
+            self.assertEqual(dt_pair.HOST_NAME, b'Wukong Save Editor Pairing')
+            reply = dt_pair.discovery_reply(b'SRCH', '192.168.1.2', '14420001', 1004)    # what the PS5 lists
+            self.assertIn(b'\nhost-name:Wukong Save Editor Pairing\n', reply)
+            out = []
+            with patch('builtins.print', lambda *a, **k: out.append(a[0])):
+                dt_pair.emit('status', message='Pairing listener ready. Select Save Garage Pairing on the PS5.')
+            self.assertEqual(json.loads(out[0])['message'],
+                             'Pairing listener ready. Select Wukong Save Editor Pairing on the PS5.')
+        src = (ROOT / 'engine' / 'app.py').read_text('utf-8')
+        self.assertIn("spawn(['wukongpair' if brand.GAME == 'wukong' else 'poc.dt_pair', '-']", src)
 
     def test_start_line(self):
         self.assertEqual(brand.START_LINE, 'Wukong Save Editor running: ')

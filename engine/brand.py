@@ -23,9 +23,12 @@ UNOFFICIAL = ('Wukong Save Editor is a modified, unofficial version of Save Gara
 SG_SUPPORT_URL = 'https://savegarage.dev/support'     # Save Garage's own support page: linked as it is, never repointed
 
 # The name the PS5 lists in Data Transfer when this app sends a save back (DT_HOST_NAME of vendor/poc's dt_source: 1 to
-# 32 printable ASCII characters). Upstream sends 'Save Garage'. The pairing entry stays "Save Garage Pairing": that one
-# is fixed inside vendor/poc, which this fork never changes (CLAUDE.md).
+# 32 printable ASCII characters). Upstream sends 'Save Garage'.
 TRANSFER_NAME = APP_NAME
+# The name the PS5 lists in Data Transfer while pairing. vendor/poc's dt_pair has "Save Garage Pairing" built in; the
+# Wukong build runs it through engine/wukongpair.py, which sets this name (the same host-name line as TRANSFER_NAME,
+# 1 to 32 printable ASCII characters) without changing vendor/poc (user's choice, 26 Dec 2026).
+PAIR_NAME = APP_NAME + ' Pairing'
 # The line the engine prints once it serves the page; the desktop window waits for it (StartWatch.cs).
 START_LINE = APP_NAME + ' running: '
 

@@ -91,8 +91,7 @@ encrypt your save.
 ### 2️⃣ Pair with your PS5
 
 Click **Find my PS5** (or type its IP address), then **Pair**. On the PS5 open **Settings › System › System Software ›
-Data Transfer** and pick **"Save Garage Pairing"**. That name comes from the transfer code this app reuses unchanged;
-it is this app. You only pair once.
+Data Transfer** and pick **"Wukong Save Editor Pairing"**. You only pair once.
 
 ### 3️⃣ Download your saves
 

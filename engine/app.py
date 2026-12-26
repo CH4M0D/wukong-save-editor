@@ -3458,7 +3458,9 @@ def job_pair():
     if G.holds():               # GitHub #253: a PS5 that gives up on slow keys doesn't end the pairing (dt_pair keyRetry)
         opts['keyRetry'] = min(G.hold_limit(), QUEUE_WAIT_MAX * 60)
     t0 = time.monotonic()
-    p = spawn(['poc.dt_pair', '-'], env=oracle_env(), stdin_text=json.dumps(opts) + '\n')
+    # Wukong build: vendor/poc's dt_pair, unchanged, under our name on the PS5 (engine/wukongpair.py)
+    p = spawn(['wukongpair' if brand.GAME == 'wukong' else 'poc.dt_pair', '-'], env=oracle_env(),
+              stdin_text=json.dumps(opts) + '\n')
     stage('pair_waiting_console')
     ok = False
     for line in p.stdout:

@@ -14,7 +14,7 @@
 <header>
   <h1><img class="logo" src="icon.svg" alt="" width="34" height="34">Wukong Save Editor</h1>
   <p class="sub">Black Myth: Wukong saves on PS5 · <span id="version"></span></p>
-  <p class="note">This version downloads your saves, edits a copy on this computer and sends it back to the PS5. <strong>The save as downloaded stays on this computer, untouched, so you can always put it back.</strong></p>
+  <p class="note">You edit a copy. The downloaded save stays untouched on this PC.</p>
 </header>
 
 <main>
@@ -23,7 +23,7 @@
 
   <section id="s-garlic">
     <h2><span class="n">1</span> Sign in to GarlicSaves</h2>
-    <p class="hint">GarlicSaves decrypts the save for you. Your GarlicSaves account is used for that only.</p>
+    <p class="hint">Only used to decrypt and encrypt your save.</p>
     <p id="garlic-status"></p>
     <div id="garlic-code" class="box" hidden>
       <p>Open <a id="garlic-link" href="#" target="_blank" rel="noopener noreferrer"></a> and enter this code:</p>
@@ -39,7 +39,7 @@
 
   <section id="s-ps5">
     <h2><span class="n">2</span> Your PS5</h2>
-    <p class="hint">The PS5 must be on and on the same network as this computer.</p>
+    <p class="hint">PS5 on, same network as this PC.</p>
     <p id="console-status"></p>
     <div class="row">
       <button id="btn-find">Find my PS5</button>
@@ -51,8 +51,8 @@
       <p id="pair-status"></p>
       <ol class="steps" id="pair-steps">
         <li>Click <strong>Pair</strong>.</li>
-        <li>On the PS5, open <strong>Data Transfer</strong> (Settings › System › System Software › Data Transfer).</li>
-        <li>Pick <strong>“Save Garage Pairing”</strong>. That name comes from the transfer code this app is built on; it is this app.</li>
+        <li>PS5: Settings › System › System Software › <strong>Data Transfer</strong>.</li>
+        <li>Pick <strong>“Wukong Save Editor Pairing”</strong>.</li>
       </ol>
       <div class="row">
         <button id="btn-pair">Pair</button>
@@ -63,7 +63,7 @@
 
   <section id="s-download">
     <h2><span class="n">3</span> Download your saves</h2>
-    <p class="hint">This only copies your saves to this computer and reads them; your save on the PS5 isn’t changed. The app keeps an untouched copy of everything it downloads.</p>
+    <p class="hint">Copies your saves to this PC. Nothing changes on the PS5.</p>
     <div id="pending" class="box" hidden>
       <p id="pending-text"></p>
       <button id="btn-pending">Decrypt it now (no PS5 needed)</button>
@@ -72,25 +72,6 @@
       <button id="btn-download">Download</button>
       <button id="btn-retry-decrypt" class="ghost" hidden>Decrypt again (no PS5 needed)</button>
     </div>
-  </section>
-
-  <section id="s-job" hidden>
-    <h2 id="job-title">Working</h2>
-    <p id="job-stage" class="stage"></p>
-    <p id="job-power" class="box warn" hidden>Press the PS5’s power button for about one second (don’t hold it). The PS5 asks for this to allow the transfer.</p>
-    <div id="job-accounts" hidden>
-      <p>This PS5 has Wukong saves under more than one account. Pick yours:</p>
-      <ul class="list" id="accounts"></ul>
-    </div>
-    <progress id="job-progress" hidden></progress>
-    <div id="job-error" class="box bad" hidden></div>
-    <div class="row">
-      <button id="btn-cancel" class="ghost" hidden>Cancel</button>
-    </div>
-    <details>
-      <summary>Details</summary>
-      <pre id="job-log"></pre>
-    </details>
   </section>
 
   <section id="s-saves" hidden>
@@ -108,19 +89,21 @@
         <tbody id="files-body"></tbody>
       </table>
     </div>
-    <h3>Report</h3>
-    <p class="hint">The report says which title ID your PS5 uses and what is inside each decrypted save (file names, sizes and the first 16 bytes of each file). It has no account ID, no PS5 address and no save data beyond those bytes. Send it to the developer to help with the next step.</p>
-    <div class="row">
-      <button id="btn-report">Show report</button>
-      <button id="btn-report-save" class="ghost" hidden>Save report as a file</button>
-      <button id="btn-report-copy" class="ghost" hidden>Copy</button>
-    </div>
-    <pre id="report" hidden></pre>
+    <details>
+      <summary>Report for the developer</summary>
+      <p class="hint">File names, sizes and title ID only. No account ID, no PS5 address.</p>
+      <div class="row">
+        <button id="btn-report">Show report</button>
+        <button id="btn-report-save" class="ghost" hidden>Save report as a file</button>
+        <button id="btn-report-copy" class="ghost" hidden>Copy</button>
+      </div>
+      <pre id="report" hidden></pre>
+    </details>
   </section>
 
   <section id="s-local" hidden>
-    <h2>Saves on this computer</h2>
-    <p class="hint">Downloads kept on this computer. Read their values here without the PS5.</p>
+    <h2>Saves on this PC</h2>
+    <p class="hint">Earlier downloads. Open them without the PS5.</p>
     <table>
       <thead><tr><th>Downloaded</th><th>PS5</th><th>Saves</th></tr></thead>
       <tbody id="local-body"></tbody>
@@ -129,7 +112,8 @@
 
   <section id="s-values" hidden>
     <h2 id="values-title"></h2>
-    <p class="hint">Edits are saved to a <strong>copy</strong>: the save as downloaded is never changed, and <strong>nothing is sent to your PS5</strong> from here (see step 5). Health, stamina and mana aren’t stored in the save: the game works them out from your level and the stat pills you have used, so change those.</p>
+    <p class="hint">Edits go to a copy, and nothing is sent to your PS5 from here. Health, stamina and mana come from
+      level and stat pills.</p>
     <table class="kv">
       <thead><tr><th></th><th>In the save</th><th>Edited copy</th></tr></thead>
       <tbody id="values-body"></tbody>
@@ -140,31 +124,31 @@
       <thead><tr><th>Pill</th><th>Raises</th><th>In the save</th><th>Edited copy</th></tr></thead>
       <tbody id="pills-body"></tbody>
     </table>
-    <details><summary id="items-title">Items</summary>
-      <p class="hint">Only items you already have can be changed, up to 999. Going above what the game lets you carry can stop you picking up or buying more of that item. Recipes, key and story items, and items not known yet are locked: changing them could stop the story or a menu working.</p>
+    <details id="items" open><summary id="items-title">Items</summary>
+      <div class="row">
+        <input id="item-search" type="search" placeholder="Search items, e.g. pill or 3208" autocomplete="off" spellcheck="false">
+        <span id="item-found" class="hint"></span>
+      </div>
+      <p class="hint">Items you have, up to 999. Recipes and story items are locked.</p>
       <table class="files">
         <thead><tr><th>Item</th><th>Carried</th><th>Stored</th><th>Edited: carried</th></tr></thead>
         <tbody id="items-body"></tbody>
       </table>
     </details>
-    <p id="edit-status" class="hint"></p>
-    <div class="row">
-      <button id="btn-edit-save">Save edits to a copy</button>
-      <button id="btn-edit-reset" class="ghost" hidden>Undo all edits</button>
-      <a id="edit-export" hidden>Export edited save (zip)</a>
+    <div class="actions">
+      <p id="edit-status" class="hint"></p>
+      <div class="row">
+        <button id="btn-edit-save">Save edits to a copy</button>
+        <button id="btn-edit-reset" class="ghost" hidden>Undo all edits</button>
+        <a id="edit-export" hidden>Export edited save (zip)</a>
+      </div>
+      <p id="edit-error" class="bad" hidden></p>
     </div>
-    <p id="edit-error" class="bad" hidden></p>
   </section>
 
   <section id="s-send" hidden>
-    <h2><span class="n">5</span> Pick the slot your edits go into</h2>
-    <p class="hint"><strong>Edited a slot and want it back in that slot?</strong> Pick it in both lists (for example from
-      ArchiveSaveFile1 into ArchiveSaveFile1): its own edited copy goes back into it. This works for any slot, even if
-      it is your only save. The save as downloaded stays on this computer, and Undo puts it back.</p>
-    <p class="hint">Or put one slot’s progress (edited or not) into another slot, such as a New Game you started for
-      this, to keep the first one as it is. Every slot you don’t pick goes back to the PS5 <strong>exactly as it was
-      downloaded</strong>, because the PS5 takes the game’s saves back as one package. The table below checks that,
-      file by file.</p>
+    <h2><span class="n">5</span> Send it back to the PS5</h2>
+    <p class="hint">Same slot in both lists: its edits go back into it. Other slots go back as downloaded.</p>
     <div class="row">
       <label>From <select id="copy-from"></select></label>
       <label>into <select id="copy-to"></select></label>
@@ -172,33 +156,30 @@
     </div>
     <div class="row">
       <button id="btn-copy">Put progress into this slot</button>
-      <button id="btn-undo-copy" class="ghost" hidden>Undo (put the slot back as downloaded)</button>
+      <button id="btn-undo-copy" class="ghost" hidden>Undo</button>
     </div>
     <p id="copy-status" class="hint"></p>
-    <h3>What would go back to the PS5</h3>
-    <table class="files">
-      <thead><tr><th>Save file</th><th>Goes back</th><th>Size</th><th>PS5 save image</th></tr></thead>
-      <tbody id="send-images"></tbody>
-    </table>
+    <details>
+      <summary>What goes back to the PS5</summary>
+      <table class="files">
+        <thead><tr><th>Save file</th><th>Goes back</th><th>Size</th><th>PS5 save image</th></tr></thead>
+        <tbody id="send-images"></tbody>
+      </table>
+    </details>
     <p id="send-problems" class="bad" hidden></p>
-    <p class="hint">Get ready to send: GarlicSaves encrypts the changed slot for your account. Nothing goes to the PS5.</p>
     <div class="row">
       <button id="btn-prep">Get ready to send</button>
+      <span class="hint">GarlicSaves encrypts it for your account.</span>
     </div>
     <div class="box warn">
-      <h3>Sending back to the PS5</h3>
       <ol class="steps" id="send-steps">
-        <li><strong>Back up first.</strong> With PS Plus, upload Wukong’s saved data to cloud storage, and turn off
-          <strong>Auto-Sync Saved Data</strong> (Settings › Saved Data and Game/App Settings) until you have checked the result.</li>
-        <li>Don’t play Wukong between the download and the send: what goes back is what you downloaded.</li>
-        <li>After <strong>Get ready to send</strong>, delete Wukong’s saved data on the PS5: Settings › Saved Data and
-          Game/App Settings › Saved Data (PS5) › Console Storage › Delete › Black Myth: Wukong. The PS5 only takes the
-          saves back when none are on it, and it deletes them all together.</li>
-        <li>Click <strong>Send to PS5</strong>, then on the PS5 open Data Transfer (Settings › System › System Software ›
-          Data Transfer) and pick “Wukong Save Editor”. Tick <strong>User data</strong> only, never Console Settings.</li>
-        <li><strong>Don’t press the PS5’s power button while sending.</strong> The app presses it for the sending side.
-          Pressing it puts the PS5 in rest mode and ends the transfer.</li>
-        <li>When every file has arrived the PS5 restarts. Load the slot you edited, play until the game saves, and load it again.</li>
+        <li><strong>Back up:</strong> upload Wukong’s saved data to PS Plus, and turn off <strong>Auto-Sync</strong>.</li>
+        <li><strong>Delete</strong> Wukong’s saved data on the PS5: Saved Data (PS5) › Console Storage › Delete. Don’t
+          start the game after that.</li>
+        <li>Click <strong>Send to PS5</strong>. PS5: Data Transfer › pick “Wukong Save Editor”.
+          Tick <strong>User data</strong> only, never Console Settings.</li>
+        <li><strong>Don’t press the PS5’s power button</strong> while it sends.</li>
+        <li>When the PS5 restarts, load your slot.</li>
       </ol>
       <p id="send-status"></p>
       <button id="btn-send" disabled>Send to PS5</button>
@@ -218,5 +199,26 @@
   </details>
   <p class="row"><button id="btn-quit" class="ghost" hidden>Quit</button></p>
 </footer>
+
+<!-- what's running and its log, docked at the bottom of the window so it never needs scrolling to -->
+<aside id="s-job" class="dock" hidden>
+  <div class="dock-in">
+    <div class="dock-head">
+      <strong id="job-title">Working</strong>
+      <span id="job-stage" class="stage"></span>
+      <progress id="job-progress" hidden></progress>
+      <span class="grow"></span>
+      <button id="btn-cancel" class="ghost" hidden>Cancel</button>
+      <button id="btn-log" class="ghost">Hide log</button>
+    </div>
+    <p id="job-power" class="box warn" hidden>Press the PS5’s power button for about one second (don’t hold it).</p>
+    <div id="job-accounts" hidden>
+      <p>This PS5 has Wukong saves under more than one account. Pick yours:</p>
+      <ul class="list" id="accounts"></ul>
+    </div>
+    <div id="job-error" class="box bad" hidden></div>
+    <pre id="job-log"></pre>
+  </div>
+</aside>
 </body>
 </html>

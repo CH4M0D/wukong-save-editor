@@ -293,8 +293,8 @@ Branch: `phase-6-release`
       (the User-Agent stays `WukongSaveEditor/<version>`, Save Garage's shape). The page shown when the page's files are missing (engine/pagecheck.py) names us, not Save Garage.
 - [x] Repository public, release v1.0.0 with the installer and `SHA256SUMS.txt`, built by the workflow from the
       tagged commit. Private vulnerability reporting on (SECURITY.md).
-- [ ] The PS5 still shows "Save Garage Pairing" when pairing (fixed in vendor/poc, which we don't change): ask NotHGM /
-      earthonion whether that is fine for a fork, or whether they'd make the name a setting upstream.
+- [x] The PS5 showed "Save Garage Pairing" when pairing (built into vendor/poc). Since 1.0.1 it shows "Wukong Save
+      Editor Pairing": `engine/wukongpair.py` runs vendor/poc's `dt_pair` unchanged under our name (26 Dec 2026).
 - [x] Licence items from `CLAUDE.md` checked once more (20 Dec 2026): NOTICE kept and shipped; the attribution line in
       the README, the footer and the Credits view (tests); unofficial in the README and the app; our name and icon
       everywhere a user sees, the PS5 pairing name aside; savegarage.dev/support next to the attribution; no money
