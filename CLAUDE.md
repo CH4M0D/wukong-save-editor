@@ -88,7 +88,7 @@ page uses to `WUKONG_API`, or it is refused (a test checks the page against it).
   its encrypt mark, never dec/ or orig/), `GET /api/wukong/send-check`. Undo is upstream's `POST /api/restore
   {"slot": ...}`; encrypting is upstream's `POST /api/send-prep`; sending is upstream's `/api/upload` (refused if
   `brand.SEND_TO_PS5` is ever switched off). A slot copied into before is a known spare (may be written over again);
-  a slot copied from is the real save, never written over (`wukong_spares`, `protected_save`).
+  a slot copied from is the real save, never written over by another slot (`wukong_spares`, `protected_save`). Any slot's own edited copy may go back into it, even the only save or a slot copied from (user, 26 Dec 2026: no spare-only rule for same-slot sends).
 - `engine/wukongitems.py`: item names and types for the edit page (`itemInfo` in `/api/wukong/values`); only
   `EDITABLE` types can be changed, recipes, key/story items and unknown IDs are locked (`not_editable`).
 - `ui-lite/`: the small page the engine serves (no images, no 3D). `ui/` is upstream's GTA page, no longer served,

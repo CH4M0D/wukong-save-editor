@@ -226,7 +226,7 @@ class Endpoints(unittest.TestCase):
         self.assertFalse(got['copies'][0]['edited'])
 
     def test_refusals(self):
-        for body, word in (({'from': S1, 'to': S1}, 'not_a_spare'),
+        for body, word in (({'from': S1, 'to': S1}, 'no_edited_copy'),       # any slot, but only with its edits
                            ({'from': S1, 'to': SHARE}, 'bad_slot'),
                            ({'from': '../x', 'to': S2}, 'bad_slot'),
                            ({'from': S1, 'to': 'sdimg_ArchiveSaveFile3'}, 'no_slot'),
@@ -266,15 +266,11 @@ class Endpoints(unittest.TestCase):
         # slot 2 was copied into before (an earlier download) and played on since; the player edits slot 2 itself
         played = save_file(archive().replace(struct.pack('<f', 176840.0), struct.pack('<f', 180000.0))).replace(UID1, UID2)
         (self.dec2 / 'ue4savegame.dpx.sav').write_bytes(played)
-        code, got = self.post('/api/wukong/copy-to-slot', {'from': S2, 'to': S2})
-        self.assertEqual(got['error'], 'not_a_spare')                        # not known as a spare yet
         earlier = self.sess.parent / '20261219-110000' / 'mod'
         earlier.mkdir(parents=True)
         (earlier / (S2 + '.edits.json')).write_text(json.dumps({app.WUKONG_COPY: {'toFile': S2, 'fromFile': S1}}))
         code, got = self.post('/api/wukong/copy-to-slot', {'from': S2, 'to': S2})
         self.assertEqual(got['error'], 'no_edited_copy')                     # nothing to send back yet
-        code, got = self.post('/api/wukong/copy-to-slot', {'from': S1, 'to': S1, 'edited': True})
-        self.assertEqual(got['error'], 'protected_save')                     # the real save: never, edited or not
         code, got = self.post('/api/wukong/edit', {'file': S2, 'changes': {'will': 4242, 'sparks': 50}})
         self.assertEqual(code, 200, got)
         code, got = self.post('/api/wukong/copy-to-slot', {'from': S2, 'to': S2, 'edited': False})
@@ -291,6 +287,38 @@ class Endpoints(unittest.TestCase):
         self.assertEqual(app.wukong_spares(self.sess), ({S2}, {S1}))       # still a spare, not a source
         # slot 1 goes back exactly as downloaded
         self.assertEqual({i['name']: i['status'] for i in got['images']}[S1], 'unchanged')
+
+    def test_any_slots_own_edits_back_into_it(self):
+        # no record of a spare (the earlier downloads are gone), and slot 1 is even a save copied from before:
+        # its own edits still go back into it (user, 26 Dec 2026); only another slot's progress over it is refused
+        earlier = self.sess.parent / '20261219-110000' / 'mod'
+        earlier.mkdir(parents=True)
+        (earlier / (S2 + '.edits.json')).write_text(json.dumps({app.WUKONG_COPY: {'toFile': S2, 'fromFile': S1}}))
+        self.assertEqual(app.wukong_spares(self.sess), ({S2}, {S1}))
+        code, got = self.post('/api/wukong/edit', {'file': S1, 'changes': {'will': 777, 'sparks': 12}})
+        self.assertEqual(code, 200, got)
+        code, got = self.post('/api/wukong/copy-to-slot', {'from': S1, 'to': S1})
+        self.assertEqual(code, 200, got)
+        new = (self.sess / 'mod' / S1 / 'ue4savegame.dpx.sav').read_bytes()
+        v = wf.values(wf.unpack(new))
+        self.assertEqual((v['will'], v['sparks']), (777, 12))
+        self.assertEqual(ws._field(wf.unpack(new), wf.H_UID), UID1)                       # its own slot ID
+        self.assertTrue(wf.unpack(new).checksum_ok())
+        self.assertEqual({i['name']: i['status'] for i in got['images']}[S2], 'unchanged')
+        self.assertEqual((self.dec1 / 'ue4savegame.dpx.sav').read_bytes(), save_file())   # the download: untouched
+
+    def test_the_only_save_can_take_its_own_edits(self):
+        # a download with one game save: no other slot to put it into
+        import shutil
+        shutil.rmtree(self.sess / 'dec' / S2)
+        (self.sess / 'orig' / S2).unlink()
+        (self.libdir / S2).unlink()
+        app.STATE['slots'] = [x for x in app.STATE['slots'] if x['file'] == S1]
+        code, got = self.post('/api/wukong/edit', {'file': S1, 'changes': {'will': 5}})
+        self.assertEqual(code, 200, got)
+        code, got = self.post('/api/wukong/copy-to-slot', {'from': S1, 'to': S1})
+        self.assertEqual(code, 200, got)
+        self.assertEqual(wf.values(wf.unpack((self.sess / 'mod' / S1 / 'ue4savegame.dpx.sav').read_bytes()))['will'], 5)
 
     def test_copy_sends_nothing(self):
         self.post('/api/wukong/copy-to-slot', {'from': S1, 'to': S2})

@@ -1,7 +1,7 @@
 // Wukong Save Editor - a modified version of Save Garage (Copyright (C) 2026 NotHGM and contributors).
 // GNU GPL v3 with the additional terms in NOTICE; see LICENSE.
 // The small page (Phases 2-5): sign in to GarlicSaves, pair the PS5, download and decrypt the Wukong saves, read and edit
-// them, and put a save's progress into a spare slot ready to send. It talks only to the local engine's /api
+// them, and put a save (its own edits, or another slot's progress) into a slot ready to send. It talks only to the local engine's /api
 // (docs/API.md). The PS5 gets something only through Send to PS5, which the engine refuses while sending is off.
 'use strict';
 (() => {
@@ -49,8 +49,7 @@
     selection_changed: 'The download changed. The page has been refreshed.',
     internal: 'Something went wrong inside the app.',
     no_session: 'Download your saves first (step 3).',
-    bad_slot: 'Pick two game saves (or the same spare slot twice, to send its own edits back).',
-    not_a_spare: 'Only a spare slot (one this app put progress into before) can take its own edits back. Your real save never changes.',
+    bad_slot: 'Pick a game save in both lists (the same one twice sends its own edits back).',
     no_edited_copy: 'That slot has no edited copy yet: open it, change values, and click “Save edits to a copy” first.',
     no_slot: 'That save isn’t in this download.',
     target_has_more_progress: 'That slot has as much play time as the save you are putting in, or more, so it isn’t written over. Pick the spare slot.',
@@ -487,8 +486,9 @@
       const sel = $(id), was = sel.value;
       if (sel.options.length !== saves.length) {
         sel.replaceChildren(...saves.map((x) => el('option', { value: x.file, textContent: x.label })));
-        // the real save is usually slot 1 and the spare one the newest slot
-        sel.value = (pick === 0 ? saves.find((x) => /File1$/.test(x.file)) : saves.slice().reverse().find((x) => !/File1$/.test(x.file)) || {}).file || '';
+        // from: slot 1 if there is one; into: the newest other slot, or the same one when it is the only save
+        sel.value = ((pick === 0 ? saves.find((x) => /File1$/.test(x.file)) : saves.slice().reverse().find((x) => !/File1$/.test(x.file)))
+          || saves[0] || {}).file || '';
       } else if (was) sel.value = was;
     }
     const copies = r.copies || [];
@@ -497,7 +497,7 @@
       `: level ${c.from.level}, ${fmtHours(c.from.playSeconds)} played` +
       `${c.slotIdKept ? '' : ' (with the slot ID copied too)'}.`).join(' ') : 'No slot changed yet.');
     show('btn-undo-copy', copies.length > 0);
-    $('btn-copy').disabled = busy || running || saves.length < 2;
+    $('btn-copy').disabled = busy || running || !saves.length;          // one slot: its own edits back into it
     $('btn-undo-copy').disabled = busy || running;
     $('send-images').replaceChildren(...(r.images || []).map((i) => el('tr', {}, [
       el('td', { textContent: i.label }),
@@ -511,7 +511,7 @@
     $('btn-prep').disabled = busy || running || !(r.waiting || []).length || !g.signedIn;
     $('btn-send').disabled = busy || running || !r.sendEnabled || !r.ok || !copies.length;
     text('send-status', !r.sendEnabled ? 'Sending to the PS5 is turned off in this version. Everything up to here works without it, and nothing has been sent.'
-      : !copies.length ? 'Put your progress into a slot first.' : !r.ok ? 'Get ready to send first, and check the table above.'
+      : !copies.length ? 'Put your edited save into a slot first.' : !r.ok ? 'Get ready to send first, and check the table above.'
         : 'Ready. Follow the steps above: back up, delete Wukong’s saved data on the PS5, then send.');
   }
   on('btn-copy', () => act(async () => {

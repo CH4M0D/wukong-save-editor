@@ -6198,8 +6198,10 @@ def wukong_copy_to_slot(body):
     the open download (wukongsend.transplant), as that slot's edited folder (mod/<to>/, upstream's layout), marked to be
     encrypted by Get ready to send. dec/ and orig/ are never written; `from` is never changed and goes back to the PS5
     as downloaded. Undo: POST /api/restore {"slot": to}. Sends nothing, to the PS5 or anywhere else.
-    from == to: a known spare's own edited copy put back into it, so what was played in it is kept (20 Dec 2026, the
-    user played on in slot 2); only for a spare (not_a_spare) and only with its edited copy (no_edited_copy)."""
+    from == to: a slot's own edited copy put back into it, so what was played in it is kept. Any slot, even the only
+    save or one progress was copied from (user, 26 Dec 2026: a save editor edits the save that is there); only with its
+    edited copy (no_edited_copy). The downloaded image stays in orig/ and dec/, so POST /api/restore undoes it. The
+    spare/real-save checks (protected_save, target_has_more_progress) are for another slot's progress written over one."""
     body = body if isinstance(body, dict) else {}
     src_name, dst_name = body.get('from'), body.get('to')
     use_edited, keep_id = body.get('edited', True) is not False, body.get('keepSlotId', True) is not False
@@ -6212,10 +6214,8 @@ def wukong_copy_to_slot(body):
     if not src_slot or not dst_slot:
         raise Fail('no_slot')
     spares, sources = wukong_spares(sess)
-    if dst_name in sources:                     # a save this app copied from is the real save: never written over
+    if not same and dst_name in sources:        # another slot's progress over a save this app copied from: never
         raise Fail('protected_save', wukongsave.slot_label(dst_name))
-    if same and dst_name not in spares:         # its own edits back in: only a slot this app copied into before
-        raise Fail('not_a_spare', wukongsave.slot_label(dst_name))
     _, src_path = wukong_source(src_name)
     _, dst_path = wukong_source(dst_name)
     raw = src_path.read_bytes()
@@ -6228,7 +6228,7 @@ def wukong_copy_to_slot(body):
         raise Fail('no_edited_copy', wukongsave.slot_label(dst_name))
     try:
         out, info = wukongsend.transplant(raw, dst_path.read_bytes(), keep_slot_id=keep_id,
-                                          spare=dst_name in spares)
+                                          spare=same or dst_name in spares)
     except wukongsend.SendError as e:
         raise Fail(e.code, scrub(e.detail))
     inner = dst_path.relative_to(Path(dst_slot['dir'])).as_posix()

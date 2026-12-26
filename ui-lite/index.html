@@ -14,7 +14,7 @@
 <header>
   <h1><img class="logo" src="icon.svg" alt="" width="34" height="34">Wukong Save Editor</h1>
   <p class="sub">Black Myth: Wukong saves on PS5 · <span id="version"></span></p>
-  <p class="note">This version downloads your saves, edits a copy on this computer and sends it back into a spare save slot. <strong>Your real save goes back to the PS5 exactly as it was downloaded.</strong></p>
+  <p class="note">This version downloads your saves, edits a copy on this computer and sends it back to the PS5. <strong>The save as downloaded stays on this computer, untouched, so you can always put it back.</strong></p>
 </header>
 
 <main>
@@ -157,13 +157,14 @@
   </section>
 
   <section id="s-send" hidden>
-    <h2><span class="n">5</span> Put your progress in a spare slot</h2>
-    <p class="hint">Your progress (edited or not) goes into a slot you can lose, such as a New Game you started for this.
-      Your real save isn’t changed: it goes back to the PS5 <strong>exactly as it was downloaded</strong>, because the PS5
-      takes the game’s saves back as one package. The table below checks that, file by file.</p>
-    <p class="hint">Played on in your spare slot and want to keep that? Edit the spare slot itself (step 4), then pick it
-      in both lists (for example from ArchiveSaveFile2 into ArchiveSaveFile2): its own edited copy goes back into it.
-      This works only for a spare slot, never your real save.</p>
+    <h2><span class="n">5</span> Pick the slot your edits go into</h2>
+    <p class="hint"><strong>Edited a slot and want it back in that slot?</strong> Pick it in both lists (for example from
+      ArchiveSaveFile1 into ArchiveSaveFile1): its own edited copy goes back into it. This works for any slot, even if
+      it is your only save. The save as downloaded stays on this computer, and Undo puts it back.</p>
+    <p class="hint">Or put one slot’s progress (edited or not) into another slot, such as a New Game you started for
+      this, to keep the first one as it is. Every slot you don’t pick goes back to the PS5 <strong>exactly as it was
+      downloaded</strong>, because the PS5 takes the game’s saves back as one package. The table below checks that,
+      file by file.</p>
     <div class="row">
       <label>From <select id="copy-from"></select></label>
       <label>into <select id="copy-to"></select></label>
@@ -197,7 +198,7 @@
           Data Transfer) and pick “Wukong Save Editor”. Tick <strong>User data</strong> only, never Console Settings.</li>
         <li><strong>Don’t press the PS5’s power button while sending.</strong> The app presses it for the sending side.
           Pressing it puts the PS5 in rest mode and ends the transfer.</li>
-        <li>When every file has arrived the PS5 restarts. Load the spare slot, play until the game saves, and load it again.</li>
+        <li>When every file has arrived the PS5 restarts. Load the slot you edited, play until the game saves, and load it again.</li>
       </ol>
       <p id="send-status"></p>
       <button id="btn-send" disabled>Send to PS5</button>

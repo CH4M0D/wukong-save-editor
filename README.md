@@ -43,8 +43,8 @@ Not made, approved or endorsed by Game Science, Sony Interactive Entertainment, 
   | Items you already carry: medicines, herbs, materials, soaks, seeds | 0 to 999 each |
 
   Recipes, key and story items, and items the app doesn't know yet are shown but locked, so the story can't break.
-- **Sends it back** into a **spare save slot**. Your real save goes back to the PS5 byte for byte as it was
-  downloaded, and the app checks every file before it sends anything.
+- **Sends it back** into the same slot, or puts one slot's progress into another. Every slot you didn't pick goes
+  back to the PS5 byte for byte as it was downloaded, and the app checks every file before it sends anything.
 - Keeps an untouched copy of everything it downloads, on your PC.
 
 Health, stamina and mana aren't stored in the save. The game works them out from your level and the stat pills
@@ -77,9 +77,9 @@ you've used, so change those.
 
 ### 🛡️ Before you start (once)
 
-1. **Make a spare slot.** In Wukong, choose **New Game** from the title screen and play until it autosaves. Wukong
-   puts it in a new slot (for example `ArchiveSaveFile2`) and leaves your current save alone. This is the slot your
-   edited progress goes into. Your real save is never written over.
+1. **A spare slot (optional).** You can edit any slot, even your only save. For the first try you may want a slot you
+   can lose: in Wukong, choose **New Game** from the title screen and play until it autosaves. Wukong puts it in a new
+   slot (for example `ArchiveSaveFile2`) and leaves your current save alone.
 2. **Back up.** With PS Plus: Settings › Saved Data and Game/App Settings › Saved Data (PS5) › Console Storage ›
    Upload to Cloud Storage › Black Myth: Wukong. Then turn off **Auto-Sync Saved Data** until you've checked the result.
 
@@ -108,15 +108,19 @@ never changed. **Undo all edits** puts the copy back.
 
 ![Items by name, grouped by type; recipes and key items are locked](docs/screenshots/4-items.png)
 
-### 5️⃣ Put your progress into the spare slot
+### 5️⃣ Pick the slot your edits go into
 
-Pick your real save in **From** and the spare slot in **into**, tick **use my edited copy**, and click **Put progress
-into this slot**. The table shows what will go back: your real save *as downloaded*, the spare slot *changed*.
+**Same slot:** pick the slot you edited in **both** lists (for example from `ArchiveSaveFile1` into
+`ArchiveSaveFile1`), tick **use my edited copy**, and click **Put progress into this slot**. Its own edited copy goes
+back into it. This works for any slot, even your only save.
 
-Already playing on the spare slot and want to keep that progress? Edit the spare slot itself (step 4), then pick it in
-**both** lists (for example from `ArchiveSaveFile2` into `ArchiveSaveFile2`). Its own edited copy goes back into it.
+**Another slot:** pick a save in **From** and a spare slot in **into**. The spare slot gets that save's progress, and
+the save you picked in **From** goes back *as downloaded*.
 
-![Step 5: the spare slot gets the progress, everything else goes back as downloaded](docs/screenshots/5-send.png)
+The table shows what will go back: the slot you picked *changed*, everything else *as downloaded*. **Undo** puts the
+slot back as it was downloaded.
+
+![Step 5: one slot gets the progress, everything else goes back as downloaded](docs/screenshots/5-send.png)
 
 ### 6️⃣ Send it back
 
@@ -129,7 +133,8 @@ Already playing on the spare slot and want to keep that progress? Edit the spare
    never Console Settings.
 5. **Don't press the PS5's power button while it sends.** The app presses it for the sending side. Pressing it on the
    PS5 puts it in rest mode and ends the transfer.
-6. When every file has arrived, the PS5 restarts. Load the spare slot, play until the game saves, then load it again.
+6. When every file has arrived, the PS5 restarts. Load the slot you edited, play until the game saves, then load it
+   again.
 
 ![The send-back steps, as the app shows them](docs/screenshots/6-send-steps.png)
 
