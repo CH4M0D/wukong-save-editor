@@ -479,8 +479,10 @@ Function ${UN}sgCloseApp
   Push 1
 FunctionEnd
 
-; The engine version in <folder>\app\build.json ("version": "x.y.z"), or "". The folder in, the version out.
-Function ${UN}sgEngineVersion
+; Wukong Save Editor's own version in <folder>\app\build.json ("appVersion": "x.y.z"), or "". The folder in, the
+; version out. Not "version": that is the engine's (Save Garage's, 1.65.0 and up), always higher than ours, so comparing
+; it with this setup's VERSION made every update keep the old app\ (1.0.0 over a 0.1.0 test build kept 0.1.0's engine).
+Function ${UN}sgAppVersion
   Exch $0
   Push $1
   Push $2
@@ -495,10 +497,10 @@ Function ${UN}sgEngineVersion
       ${If} ${Errors}
         ${ExitDo}
       ${EndIf}
-      ${WordFind2X} "$2" '"version": "' '"' "E+1" $0
+      ${WordFind2X} "$2" '"appVersion": "' '"' "E+1" $0
       ${If} ${Errors}
         ClearErrors
-        ${WordFind2X} "$2" '"version":"' '"' "E+1" $0
+        ${WordFind2X} "$2" '"appVersion":"' '"' "E+1" $0
       ${EndIf}
       ${IfNot} ${Errors}
         StrCpy $3 $0
@@ -806,15 +808,13 @@ Function .onInit
     StrCpy $sgAppDir $INSTDIR
   ${EndIf}
 
-  ; what's installed already: the engine in app\ (the in-app updater may have made it newer than the registry says)
+  ; what's installed already: the version in app\build.json. Not the registry's DisplayVersion: setups before 1.0.1
+  ; wrote the engine's version there (1.65.0), which would count as newer. No build.json: app\ is replaced.
   StrCpy $sgMode "install"
   ${If} $sgPrev != ""
     Push $sgPrev
-    Call sgEngineVersion
+    Call sgAppVersion
     Pop $sgOld
-    ${If} $sgOld == ""
-      ReadRegStr $sgOld HKCU "${UNINST_KEY}" "DisplayVersion"
-    ${EndIf}
   ${EndIf}
   ${If} $sgOld != ""
     ${VersionCompare} "$sgOld" "${VERSION}" $0
@@ -1523,9 +1523,9 @@ Section "Wukong Save Editor" SecApp
   ${EndIf}
 
   WriteUninstaller "$INSTDIR\${UNINSTALLER}"
-  ; Apps & features, for this user. The version is the engine that's in app\ now (the newer one, if it was kept).
+  ; Apps & features, for this user. The version is the one in app\ now (the newer one, if it was kept).
   Push $INSTDIR
-  Call sgEngineVersion
+  Call sgAppVersion
   Pop $0
   ${If} $0 == ""
     StrCpy $0 "${VERSION}"
@@ -1683,7 +1683,7 @@ Function un.onInit
   StrCpy $sgAppDir $INSTDIR
   Call un.sgMutexName
   Push $INSTDIR
-  Call un.sgEngineVersion
+  Call un.sgAppVersion
   Pop $sgOld
   ${If} $sgOld == ""
     ReadRegStr $sgOld HKCU "${UNINST_KEY}" "DisplayVersion"

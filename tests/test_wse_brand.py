@@ -126,7 +126,7 @@ class AppSwitches(unittest.TestCase):
         self.assertIn("if (!u || window.SG_DEMO) { setHidden(pill, true); return; }", js)
         self.assertIn("if (S.state && S.state.update === null) { toast(", js)  # Help's Check for updates
         self.assertIn("Version ${st.app.version} (based on Save Garage ${st.version})", js)
-        self.assertEqual(app.brand.VERSION, '1.0.0')
+        self.assertEqual(app.brand.VERSION, '1.0.1')
 
     def test_velocity_failover_off(self):
         with patch.dict(os.environ, {'SAVEGARAGE_VELOCITY': 'on'}):
@@ -205,7 +205,7 @@ class NoGtaArtLeft(unittest.TestCase):
             'desktop/windows/src/WukongSaveEditor.Desktop/Assets/app.ico',
             'desktop/windows/src/WukongSaveEditor.Desktop/Assets/icon-256.png'} | {
             'assets/icon-%d.png' % n for n in (16, 32, 48, 64, 128, 256, 512)} | {
-            'docs/screenshots/%s.png' % n for n in ('1-start', '2-saves', '3-edit', '4-items', '5-send', '6-send-steps')} | {
+            'docs/screenshots/%s.png' % n for n in ('1-start', '3-edit', '4-items', '5-send', '6-send-steps', '7-log')} | {
             'docs/art/%s.%s' % (n, e) for n in ('banner', 'footer') for e in ('svg', 'png')}
     # docs/screenshots: the README's, of our own page on made-up saves (Phase 6), never a GTA VI or Save Garage picture
 
@@ -281,7 +281,33 @@ class OurNameEverywhere(unittest.TestCase):
         self.assertNotIn('"DT_HOST_NAME": "Save Garage"', src)
         html = (ROOT / 'ui-lite' / 'index.html').read_text('utf-8')
         self.assertIn('pick “Wukong Save Editor”', html)
-        self.assertIn('“Save Garage Pairing”', html)                 # pairing: fixed in vendor/poc, unchanged
+        self.assertIn('“Wukong Save Editor Pairing”', html)
+        self.assertNotIn('Save Garage Pairing', html)
+        js = (ROOT / 'ui-lite' / 'app.js').read_text('utf-8')
+        self.assertNotIn('Save Garage Pairing', js)
+        self.assertNotIn('pick “Save Garage”', js)
+        self.assertIn('“Wukong Save Editor”', js)                      # the send's own reminder
+
+    def test_ps5_lists_us_when_pairing(self):
+        # vendor/poc's dt_pair, unchanged, run under our name (engine/wukongpair.py, user's choice 26 Dec 2026)
+        import json
+        sys.path.insert(0, str(ROOT / 'vendor'))
+        import wukongpair
+        from poc import dt_pair
+        self.assertEqual(brand.PAIR_NAME, 'Wukong Save Editor Pairing')
+        self.assertEqual(dt_pair.HOST_NAME, b'Save Garage Pairing')              # vendor/poc as it is
+        with patch.object(dt_pair, 'HOST_NAME', dt_pair.HOST_NAME), patch.object(dt_pair, 'emit', dt_pair.emit):
+            wukongpair.install()
+            self.assertEqual(dt_pair.HOST_NAME, b'Wukong Save Editor Pairing')
+            reply = dt_pair.discovery_reply(b'SRCH', '192.168.1.2', '14420001', 1004)    # what the PS5 lists
+            self.assertIn(b'\nhost-name:Wukong Save Editor Pairing\n', reply)
+            out = []
+            with patch('builtins.print', lambda *a, **k: out.append(a[0])):
+                dt_pair.emit('status', message='Pairing listener ready. Select Save Garage Pairing on the PS5.')
+            self.assertEqual(json.loads(out[0])['message'],
+                             'Pairing listener ready. Select Wukong Save Editor Pairing on the PS5.')
+        src = (ROOT / 'engine' / 'app.py').read_text('utf-8')
+        self.assertIn("spawn(['wukongpair' if brand.GAME == 'wukong' else 'poc.dt_pair', '-']", src)
 
     def test_start_line(self):
         self.assertEqual(brand.START_LINE, 'Wukong Save Editor running: ')
@@ -306,6 +332,29 @@ class OurNameEverywhere(unittest.TestCase):
         flow = (ROOT / '.github/workflows/windows-release.yml').read_text('utf-8')
         self.assertNotIn('\n  sign:', flow)                     # Save Garage's SignPath signing: never reused
         self.assertNotIn('SIGNPATH_API_TOKEN', flow)
+
+    def test_installer_compares_our_version(self):
+        # 1.0.0's setup compared the engine's version in app\build.json (1.65.0) with its own (1.0.0), took the
+        # installed copy for newer and kept its old app\ folder: the new window ran the old engine and page
+        import re
+        nsi = (ROOT / 'desktop/windows/installer/WukongSaveEditor.nsi').read_text('utf-8')
+        body = nsi.split('Function ${UN}sgAppVersion', 1)[1].split('FunctionEnd', 1)[0]
+        self.assertIn('\'"appVersion": "\'', body)
+        self.assertNotIn('\'"version": "\'', body)
+        self.assertNotIn('sgEngineVersion', nsi)
+        decide = nsi.split("; what's installed already", 1)[1].split('${VersionCompare}', 1)[0]
+        self.assertIn('Call sgAppVersion', decide)
+        self.assertNotIn('ReadRegStr', decide)              # earlier setups wrote the engine's version in DisplayVersion
+        assemble = (ROOT / 'desktop/windows/tools/assemble.py').read_text('utf-8')
+        self.assertIn("'appVersion': app_version", assemble)
+        self.assertIn("(app / 'engine' / 'brand.py')", assemble)
+        flow = (ROOT / '.github/workflows/windows-release.yml').read_text('utf-8')
+        self.assertIn("['appVersion']", flow)               # setup's VERSION is ours too
+        desk = ROOT / 'desktop/windows/src/WukongSaveEditor.Desktop'
+        self.assertIn('<Version>%s</Version>' % brand.VERSION, (desk / 'WukongSaveEditor.Desktop.csproj').read_text('utf-8'))
+        self.assertIn('version="%s.0"' % brand.VERSION, (desk / 'app.manifest').read_text('utf-8'))
+        self.assertRegex(brand.VERSION, r'^\d+\.\d+\.\d+$')
+        self.assertIn('version: %s\n' % brand.VERSION, (ROOT / 'CITATION.cff').read_text('utf-8'))
 
     def test_firewall_rules(self):
         import winfirewall

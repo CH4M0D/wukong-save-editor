@@ -1,7 +1,7 @@
 // Wukong Save Editor - a modified version of Save Garage (Copyright (C) 2026 NotHGM and contributors).
 // GNU GPL v3 with the additional terms in NOTICE; see LICENSE.
 // The small page (Phases 2-5): sign in to GarlicSaves, pair the PS5, download and decrypt the Wukong saves, read and edit
-// them, and put a save's progress into a spare slot ready to send. It talks only to the local engine's /api
+// them, and put a save (its own edits, or another slot's progress) into a slot ready to send. It talks only to the local engine's /api
 // (docs/API.md). The PS5 gets something only through Send to PS5, which the engine refuses while sending is off.
 'use strict';
 (() => {
@@ -16,8 +16,8 @@
 
   const STAGE = {
     starting: 'Starting',
-    pair_waiting_console: 'Waiting for the PS5: open Data Transfer and pick “Save Garage Pairing”',
-    pair_reading: 'Reading the pairing request', pair_key_retry: 'Pick “Save Garage Pairing” on the PS5 again',
+    pair_waiting_console: 'Waiting for the PS5: open Data Transfer and pick “Wukong Save Editor Pairing”',
+    pair_reading: 'Reading the pairing request', pair_key_retry: 'Pick “Wukong Save Editor Pairing” on the PS5 again',
     paired: 'Paired', connecting: 'Connecting to your PS5', key_retry: 'The key service was slow, trying again',
     key_rate_wait: 'GarlicSaves asked us to slow down; waiting a moment before asking again',
     key_queue_wait: 'Waiting in the GarlicSaves queue', key_gate: 'Waiting for GarlicSaves',
@@ -35,7 +35,7 @@
     not_paired: 'Pair the PS5 first (step 2).',
     no_console: 'Choose your PS5 first (step 2).',
     console_not_found: 'No PS5 answered at that address. Check the PS5 is on and on the same network.',
-    no_gta_save: 'The PS5 sent no Black Myth: Wukong save. Check that you have played and saved Wukong on this PS5 account, then try again. If it keeps happening, send the Details below to the developer: the game may use a title ID this app doesn’t know yet.',
+    no_gta_save: 'The PS5 sent no Black Myth: Wukong save. Check that you have played and saved Wukong on this PS5 account, then try again. If it keeps happening, send the log below to the developer: the game may use a title ID this app doesn’t know yet.',
     busy: 'Something else is running. Wait for it to finish, or Cancel it.',
     cancelled: 'Stopped.',
     send_disabled: 'Sending to the PS5 is turned off in this version.',
@@ -49,8 +49,7 @@
     selection_changed: 'The download changed. The page has been refreshed.',
     internal: 'Something went wrong inside the app.',
     no_session: 'Download your saves first (step 3).',
-    bad_slot: 'Pick two game saves (or the same spare slot twice, to send its own edits back).',
-    not_a_spare: 'Only a spare slot (one this app put progress into before) can take its own edits back. Your real save never changes.',
+    bad_slot: 'Pick a game save in both lists (the same one twice sends its own edits back).',
     no_edited_copy: 'That slot has no edited copy yet: open it, change values, and click “Save edits to a copy” first.',
     no_slot: 'That save isn’t in this download.',
     target_has_more_progress: 'That slot has as much play time as the save you are putting in, or more, so it isn’t written over. Pick the spare slot.',
@@ -103,6 +102,7 @@
     const el = $('job-error');
     $('s-job').hidden = false;
     el.textContent = msg; el.hidden = false;
+    fitDock();
   }
 
   function fmtSize(n) {
@@ -250,7 +250,27 @@
       show('job-error', false);
     }
     show('btn-cancel', running);
-    text('job-log', (job.log || []).map(logLine).join('\n'));
+    const log = $('job-log'), atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 24;
+    const lines = (job.log || []).map(logLine).join('\n');
+    if (log.textContent !== lines) { log.textContent = lines; if (atEnd) log.scrollTop = log.scrollHeight; }
+    fitDock();
+  }
+  // the docked panel (#s-job) covers the bottom of the window: the page gets that much room below its end, and the
+  // edit buttons stay just above it (--dock)
+  function fitDock() {
+    const h = $('s-job').hidden ? 0 : $('s-job').offsetHeight;
+    document.body.style.paddingBottom = (h + 16) + 'px';
+    document.documentElement.style.setProperty('--dock', h + 'px');
+  }
+  let logOpen = true;
+  try { logOpen = localStorage.getItem('wse.log') !== 'hidden'; } catch (e) { /* storage off: shown */ }
+  function setLog(open) {
+    logOpen = open;
+    $('s-job').classList.toggle('collapsed', !open);
+    text('btn-log', open ? 'Hide log' : 'Show log');
+    try { localStorage.setItem('wse.log', open ? 'shown' : 'hidden'); } catch (e) { /* not kept */ }
+    if (open) $('job-log').scrollTop = $('job-log').scrollHeight;
+    fitDock();
   }
 
   // a job log entry: {t: Unix time, m: the line} (engine/app.py log())
@@ -418,10 +438,13 @@
         } else {
           edit = el('span', { className: 'hint', textContent: 'locked' });
         }
-        return el('tr', {}, [nameCell(x.id), el('td', { textContent: fmtNum(x.count) }),
+        const row = el('tr', { className: 'item' }, [nameCell(x.id), el('td', { textContent: fmtNum(x.count) }),
           el('td', { textContent: fmtNum(x.stored) }), el('td', {}, [edit])]);
+        row.dataset.find = `${(names[x.id] || {}).name || ''} ${x.id} ${CATEGORY_TEXT[c] || c}`.toLowerCase();
+        return row;
       })];
     }));
+    findItems();
     const ed = r.edited;
     text('edit-status', ed ? `Edited copy saved ${new Date(ed.madeAt * 1000).toLocaleString()}. Changed: ${Object.keys(ed.changes || {}).join(', ')}.`
       : 'No edits yet.');
@@ -431,6 +454,22 @@
     a.href = '/api/wukong/edit/export?file=' + encodeURIComponent(shown.file) + (download ? '&download=' + encodeURIComponent(download) : '');
     show('edit-error', false);
   }
+
+  // the item search: rows whose name, number or type has every word typed; a type's heading only while it has some
+  function findItems() {
+    const words = $('item-search').value.toLowerCase().split(/\s+/).filter(Boolean);
+    let head = null, inGroup = 0, found = 0, all = 0;
+    const closeGroup = () => { if (head) show(head, inGroup > 0); };
+    for (const tr of $('items-body').children) {
+      if (tr.classList.contains('group')) { closeGroup(); head = tr; inGroup = 0; continue; }
+      const hit = words.every((w) => tr.dataset.find.includes(w));
+      show(tr, hit); all++;
+      if (hit) { inGroup++; found++; }
+    }
+    closeGroup();
+    text('item-found', words.length ? `${found} of ${all}` : '');
+  }
+  $('item-search').addEventListener('input', () => { $('items').open = true; findItems(); });
 
   function editChanges() {
     const v = shown.r.values, out = {};
@@ -487,8 +526,9 @@
       const sel = $(id), was = sel.value;
       if (sel.options.length !== saves.length) {
         sel.replaceChildren(...saves.map((x) => el('option', { value: x.file, textContent: x.label })));
-        // the real save is usually slot 1 and the spare one the newest slot
-        sel.value = (pick === 0 ? saves.find((x) => /File1$/.test(x.file)) : saves.slice().reverse().find((x) => !/File1$/.test(x.file)) || {}).file || '';
+        // from: slot 1 if there is one; into: the newest other slot, or the same one when it is the only save
+        sel.value = ((pick === 0 ? saves.find((x) => /File1$/.test(x.file)) : saves.slice().reverse().find((x) => !/File1$/.test(x.file)))
+          || saves[0] || {}).file || '';
       } else if (was) sel.value = was;
     }
     const copies = r.copies || [];
@@ -497,7 +537,7 @@
       `: level ${c.from.level}, ${fmtHours(c.from.playSeconds)} played` +
       `${c.slotIdKept ? '' : ' (with the slot ID copied too)'}.`).join(' ') : 'No slot changed yet.');
     show('btn-undo-copy', copies.length > 0);
-    $('btn-copy').disabled = busy || running || saves.length < 2;
+    $('btn-copy').disabled = busy || running || !saves.length;          // one slot: its own edits back into it
     $('btn-undo-copy').disabled = busy || running;
     $('send-images').replaceChildren(...(r.images || []).map((i) => el('tr', {}, [
       el('td', { textContent: i.label }),
@@ -507,12 +547,13 @@
     ])));
     const probs = (r.problems || []).concat((r.warnings || []).map((w) => 'Note: ' + w));
     text('send-problems', probs.join('\n')); show('send-problems', probs.length > 0);
+    if (probs.length) $('send-images').closest('details').open = true;
     const g = st.garlic || {};
     $('btn-prep').disabled = busy || running || !(r.waiting || []).length || !g.signedIn;
     $('btn-send').disabled = busy || running || !r.sendEnabled || !r.ok || !copies.length;
-    text('send-status', !r.sendEnabled ? 'Sending to the PS5 is turned off in this version. Everything up to here works without it, and nothing has been sent.'
-      : !copies.length ? 'Put your progress into a slot first.' : !r.ok ? 'Get ready to send first, and check the table above.'
-        : 'Ready. Follow the steps above: back up, delete Wukong’s saved data on the PS5, then send.');
+    text('send-status', !r.sendEnabled ? 'Sending to the PS5 is off in this version. Nothing has been sent.'
+      : !copies.length ? 'First: Put progress into this slot.' : !r.ok ? 'Next: Get ready to send.'
+        : 'Ready: back up, delete Wukong’s saved data on the PS5, then send.');
   }
   on('btn-copy', () => act(async () => {
     sendCheck = await api('/api/wukong/copy-to-slot', { from: $('copy-from').value, to: $('copy-to').value, edited: $('copy-edited').checked });
@@ -522,9 +563,8 @@
   }));
   on('btn-prep', () => act(() => api('/api/send-prep', {})));
   on('btn-send', () => act(async () => {
-    if (!window.confirm('Send to the PS5 now?\n\nWukong’s saved data must already be deleted on the PS5, and you should have a ' +
-      'backup. The PS5 gets every save in the table. On the PS5: Data Transfer, pick “Save Garage”, tick User data only, ' +
-      'and don’t press the power button.')) return;
+    if (!window.confirm('Send to the PS5 now?\n\n• Wukong’s saved data is deleted on the PS5, and you have a backup.\n' +
+      '• PS5: Data Transfer › “Wukong Save Editor”, User data only.\n• Don’t press the PS5’s power button.')) return;
     await api('/api/upload', {});
   }));
 
@@ -585,6 +625,9 @@
   on('btn-retry-decrypt', () => act(() => api('/api/retry-decrypt', {})));
   on('btn-pending', () => act(() => { pending = null; return api('/api/retry-decrypt', {}); }));
   on('btn-cancel', () => act(() => api('/api/cancel', {})));
+  on('btn-log', () => setLog(!logOpen));
+  setLog(logOpen);
+  window.addEventListener('resize', fitDock);
   on('btn-quit', () => act(async () => { await api('/api/quit', {}); document.body.textContent = 'Wukong Save Editor has closed. You can close this window.'; }));
   on('btn-report', () => act(async () => {
     const r = await api('/api/wukong/report');
