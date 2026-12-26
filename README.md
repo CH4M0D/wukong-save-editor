@@ -98,14 +98,17 @@ Data Transfer** and pick **"Wukong Save Editor Pairing"**. You only pair once.
 Click **Download**. When the app asks, press the PS5's power button **briefly** (about one second, don't hold it).
 The PS5 asks for this to allow the transfer. It takes a few minutes. Your saves on the PS5 aren't changed.
 
-![Your saves, decrypted on the PC](docs/screenshots/2-saves.png)
+What the app is doing, and its log, stay in a panel at the bottom of the window. **Hide log** folds it away.
+
+![Your saves, decrypted on the PC, with the log panel at the bottom](docs/screenshots/7-log.png)
 
 ### 4️⃣ Edit
 
 Click **Values** next to a save, change what you want, and click **Save edits to a copy**. The downloaded save is
-never changed. **Undo all edits** puts the copy back.
+never changed. **Undo all edits** puts the copy back. Type in **Search items** to find an item by name, number or
+type.
 
-![Items by name, grouped by type; recipes and key items are locked](docs/screenshots/4-items.png)
+![Searching the items: herbs, with one changed](docs/screenshots/4-items.png)
 
 ### 5️⃣ Pick the slot your edits go into
 
