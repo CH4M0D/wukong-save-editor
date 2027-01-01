@@ -111,3 +111,7 @@ input[type=search] { min-width: 0; width: 100%; max-width: 360px; }
 .dock .box { margin: 6px 0; }
 .dock #job-log { max-height: 26vh; margin: 6px 0 0; }
 .dock.collapsed #job-log { display: none; }
+/* GarlicSaves Priority, next to "Signed in as …" */
+.chip { display: inline-block; margin-left: 6px; padding: 1px 10px; border-radius: 999px; font-size: 13px; font-weight: 600;
+        color: #1a1208; background: linear-gradient(180deg, var(--gold2), var(--gold)); vertical-align: 1px; }
+.chip[hidden] { display: none; }

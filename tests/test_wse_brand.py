@@ -126,7 +126,27 @@ class AppSwitches(unittest.TestCase):
         self.assertIn("if (!u || window.SG_DEMO) { setHidden(pill, true); return; }", js)
         self.assertIn("if (S.state && S.state.update === null) { toast(", js)  # Help's Check for updates
         self.assertIn("Version ${st.app.version} (based on Save Garage ${st.version})", js)
-        self.assertEqual(app.brand.VERSION, '1.0.3')
+        self.assertEqual(app.brand.VERSION, '1.0.4')
+
+    def test_sign_in_step_shows_priority(self):
+        """1.0.4: a GarlicSaves Priority pass shows as a label next to "Signed in as", with its end time when known."""
+        app, now = self.app, 1_800_000_000
+        kept = {'supporter': True, 'until': now + 3600.0, 'at': now - 60.0, 'username': 'player'}
+        a = {'username': 'player', 'kept': kept}
+        self.assertEqual(app.priority_until(a, now), now + 3600)
+        self.assertIsNone(app.priority_until(a, now + 7200))                          # over
+        self.assertIsNone(app.priority_until(dict(a, username='other'), now))         # kept for another account
+        self.assertIsNone(app.priority_until({'username': 'player', 'kept': dict(kept, supporter=False)}, now))
+        self.assertIsNone(app.priority_until(None, now))
+        src = (ROOT / 'engine' / 'app.py').read_text('utf-8')
+        self.assertIn("'priorityUntil': priority_until(a) if prio is True else None", src)
+        html = (ROOT / 'ui-lite' / 'index.html').read_text('utf-8')
+        self.assertIn('<span id="garlic-prio" class="chip" hidden></span>', html)
+        js = (ROOT / 'ui-lite' / 'app.js').read_text('utf-8')
+        self.assertIn("const prio = g.signedIn && !g.refused && g.priority === true;", js)
+        self.assertIn("'Priority until '", js)
+        css = (ROOT / 'ui-lite' / 'style.css').read_text('utf-8')
+        self.assertIn('.chip[hidden] { display: none; }', css)
 
     def test_velocity_failover_off(self):
         with patch.dict(os.environ, {'SAVEGARAGE_VELOCITY': 'on'}):

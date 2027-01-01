@@ -2984,6 +2984,15 @@ def priority_status(now=None):
     return None, 'unknown', None
 
 
+def priority_until(a, now=None):
+    """When the stored sign-in a's GarlicSaves Priority ends (whole Unix seconds), as GarlicSaves last said and kept with
+    the sign-in (PRIORITY_KEPT); None when not known or already over. For the Sign in step's label (Wukong Save Editor)."""
+    k = (a or {}).get('kept')
+    if not k or not k['supporter'] or k['until'] is None or k['username'] != ((a or {}).get('username') or ''):
+        return None
+    return int(k['until']) if k['until'] > (time.time() if now is None else now) else None
+
+
 def account_priority():
     """Whether the signed-in account has GarlicSaves Priority, as GarlicSaves last said (the account check, or the
     sign-in's answer; 1.59.3: or remembered from an earlier answer while it stands, priority_status): True, False, or
@@ -3105,6 +3114,8 @@ def garlic_state():
             # 1.59.3: where that came from, for Show details: 'check', 'kept' (priorityAt: when GarlicSaves said it, Unix
             # seconds), 'unknown', or None without a stored sign-in of the user's own
             'prioritySource': source, 'priorityAt': int(prio_at) if prio_at else None,
+            # Wukong Save Editor 1.0.4: when that Priority ends (Unix seconds), as GarlicSaves last said; None if not known
+            'priorityUntil': priority_until(a) if prio is True else None,
             # 1.60.0: the last account check's line for the Sign in step's Show details (garlic.account_report)
             'accountCheck': ACCOUNT_INFO.get('check') if a and not DEV_KEY else None,
             'inUse': in_use,                    # a task or a background decrypt needs the sign-in: Sign out waits for it
