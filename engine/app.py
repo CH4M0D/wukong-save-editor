@@ -6153,6 +6153,7 @@ WUKONG_API = frozenset((
     '/api/wukong/credits', '/api/wukong/report', '/api/wukong/export', '/api/wukong/downloads', '/api/wukong/values',
     '/api/wukong/edit', '/api/wukong/edit/reset', '/api/wukong/edit/export',
     '/api/wukong/copy-to-slot', '/api/wukong/send-check',
+    '/api/key-check',                   # 1.0.2: whether GarlicSaves can give the transfer keys, before the PS5 step
 ))
 
 
@@ -9213,9 +9214,10 @@ def job_upload(target=None, ipv4=False, global_ipv6=False, overwrite=False):
                         # the PS5 read what Save Garage offers and stopped without asking for a file: the PS5's "no data
                         # to transfer" (CE-120064-3, exho.service, 1.50.0), which a GTA VI save still on it causes
                         hint_code = 'upload_save_on_ps5'
-                        log('The PS5 read the save list%s and stopped before asking for any file (0 of %d): a GTA VI save '
+                        log('The PS5 read the save list%s and stopped before asking for any file (0 of %d): %s '
                             'is most likely still on the PS5 (CE-120064-3). Delete it on the PS5, then start Data Transfer again.'
-                            % (' and save headers' if stat_seen else '', total))
+                            % (' and save headers' if stat_seen else '', total,
+                               'a GTA VI save' if brand.GAME != 'wukong' else "Black Myth: Wukong's saved data"))
                     else:
                         hint_code = 'upload_no_files_unsupported' if unsupported else 'upload_no_files_yet'
                         log('Control session ended before the first file completed (0 of %d).' % total)

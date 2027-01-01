@@ -10,7 +10,7 @@ import re
 
 APP_NAME = 'Wukong Save Editor'
 APP_ID = 'WukongSaveEditor'                 # no spaces: the User-Agent product token and the data folder name
-VERSION = '1.0.1'                           # our own version; engine/app.py's VERSION stays upstream's (see below)
+VERSION = '1.0.2'                           # our own version; engine/app.py's VERSION stays upstream's (see below)
 # The fork's own repository (public since the first release, Phase 6): the installer's links and the page shown when
 # the page's files are missing (pagecheck). Never Save Garage's.
 PROJECT_URL = 'https://github.com/CH4M0D/wukong-save-editor'

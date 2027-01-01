@@ -327,6 +327,27 @@ class Endpoints(unittest.TestCase):
             code, got = self.post('/api/upload', {})
         self.assertEqual(got['error'], 'send_disabled')
 
+    def test_page_says_every_send_problem_plainly(self):
+        # 1 Jan 2027: a send that failed showed "Problem: upload_unconfirmed", and GarlicSaves' rate limit showed no time
+        import re
+        js = (ROOT / 'ui-lite' / 'app.js').read_text('utf-8')
+        src = (ROOT / 'engine' / 'app.py').read_text('utf-8')
+        upload = src[src.index('\ndef job_upload'):src.index('\ndef same_subnet')]
+        errors = js[js.index('  const ERRORS = {'):js.index('  const KIND = {')]
+        generic = {'cancelled', 'tool_failed', 'adapter_query_failed'}      # the log says what happened
+        for code in set(re.findall(r"Fail\('([a-z_0-9]+)'", upload)) - generic:
+            self.assertRegex(errors, r'\n    %s: ' % code, code)
+        hints = set(re.findall(r"hint_code = '([a-z_0-9]+)'", upload)) | set(re.findall(r"'code': '([a-z_0-9]+)'", upload))
+        for code in hints:
+            self.assertRegex(errors, r'\n    %s: ' % code, code)
+        for code in ('key_service_busy', 'send_keys_late', 'key_rate_limited'):       # with the time to try again
+            self.assertRegex(errors, r"\n    %s: '[^\n]*\{until\}" % code, code)
+        self.assertIn("api('/api/key-check')", js)                  # GarlicSaves asked before the PS5 step
+        self.assertIn('/api/key-check', app.WUKONG_API)
+        self.assertNotIn('GTA VI', errors)
+        # the engine's log line for a PS5 that still has the game's saves names Wukong in this build
+        self.assertIn('\'a GTA VI save\' if brand.GAME != \'wukong\' else "Black Myth: Wukong\'s saved data"', upload)
+
     def test_page_has_the_send_steps(self):
         js = (ROOT / 'ui-lite' / 'app.js').read_text('utf-8')
         html = (ROOT / 'ui-lite' / 'index.html').read_text('utf-8')

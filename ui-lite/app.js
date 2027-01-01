@@ -40,7 +40,7 @@
     cancelled: 'Stopped.',
     send_disabled: 'Sending to the PS5 is turned off in this version.',
     key_timeout: 'GarlicSaves didn’t send the transfer keys in time. Try again in a few minutes.',
-    key_rate_limited: 'GarlicSaves is limiting requests from your sign-in. Wait a while, then try again.',
+    key_rate_limited: 'GarlicSaves is limiting requests from your sign-in{until}. Wait, then try again.',
     garlic_unavailable: 'GarlicSaves is busy or down right now. Try again later.',
     garlic_unreachable: 'GarlicSaves can’t be reached from this computer. Check the internet connection.',
     decrypt_failed: 'GarlicSaves couldn’t decrypt the save. Your downloaded copy is kept; you can decrypt again later.',
@@ -61,7 +61,37 @@
     verify_failed: 'The new slot didn’t pass its checks, so nothing was written. Please tell the developer.',
     incomplete_backup: 'The untouched copy of your download isn’t complete, so nothing is prepared or sent.',
     nothing_to_upload: 'Nothing has changed yet: put your progress into a slot first.',
+    // sending back (engine/app.py job_upload): short, with what to do next
+    key_service_busy: 'GarlicSaves can’t give the transfer keys right now{until}. Nothing was sent. Don’t delete anything on the PS5 yet.',
+    send_keys_late: 'GarlicSaves didn’t give the transfer keys in time{until}, so the PS5 gave up. Nothing was sent. Try again later.',
+    upload_unconfirmed: 'Every file reached the PS5, but it didn’t confirm. Load the game: if your edits aren’t there, use a steadier network (cable, 5 GHz Wi-Fi or both on a phone hotspot) and send again.',
+    upload_incomplete: 'The PS5 stopped part way. Use a steadier network (cable, 5 GHz Wi-Fi or both on a phone hotspot) and send again.',
+    upload_stalled: 'The transfer stalled. Use a steadier network (cable, 5 GHz Wi-Fi or both on a phone hotspot) and send again.',
+    upload_failed: 'The send didn’t finish. Check the log below, then send again.',
+    upload_no_ps5: 'The PS5 didn’t connect. On the PS5: Data Transfer › “Wukong Save Editor”, on the same network as this PC.',
+    console_settings_ticked: 'Console Settings was ticked on the PS5. Tick User data only, then send again.',
+    send_permission: 'Windows blocked the PS5’s connection. Allow Wukong Save Editor through the firewall, then send again.',
   };
+  // what the PS5 is waiting on during a send (state.job.hint), in the log panel
+  const HINTS = {
+    upload_save_on_ps5: 'The PS5 still has Wukong saved data, so it has nothing to receive. Delete it (Saved Data › Console Storage › Delete), keep Auto-Sync off, then pick “Wukong Save Editor” again.',
+    upload_overwrite_rejected: 'The PS5 didn’t take the save over the one it has. Delete Wukong’s saved data on the PS5, then pick “Wukong Save Editor” again.',
+    upload_no_files_yet: 'The PS5 stopped before the first file. Pick “Wukong Save Editor” on the PS5 again.',
+    upload_no_files_unsupported: 'The PS5 stopped before the first file. Pick “Wukong Save Editor” on the PS5 again.',
+    ipv6_data_unreached: 'The PS5 can’t reach this PC over IPv6. Try both on a phone hotspot.',
+    ipv6_no_global: 'This network gives this PC no IPv6 address the PS5 can use. Try both on a phone hotspot.',
+    ipv4_no_ipv6: 'This network gives this PC no IPv6 address the PS5 can use. Try both on a phone hotspot.',
+    ipv4_fallback: 'Trying IPv4 for the data. Pick “Wukong Save Editor” on the PS5 again.',
+  };
+  const KEY_WHY = { limited: 'GarlicSaves is limiting your sign-in', unreachable: 'GarlicSaves can’t be reached from this PC' };
+  // "at 4:02 PM" from a number of seconds, for a wait GarlicSaves announced
+  function clockIn(sec) {
+    return new Date(Date.now() + sec * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  }
+  function untilText(detail) {
+    const all = [...String(detail || '').matchAll(/(\d+)\s*s\b/g)].map((m) => +m[1]).filter((n) => n >= 60);
+    return all.length ? ` (try again after ${clockIn(Math.max(...all))})` : '';
+  }
   const KIND = {
     gvas: 'Unreal Engine save (GVAS)', zlib: 'zlib-compressed data', gzip: 'gzip data', zeros: 'all zeros',
     'high-entropy': 'scrambled (encrypted or compressed)', text: 'text', empty: 'empty', unknown: 'not known yet',
@@ -86,7 +116,7 @@
       return 'Your PS5’s system software changed since you chose it (after an update, for example), so it has to be ' +
         'paired again. In step 2, type its IP address and click “Use this address”, then Pair, then Download.\n' + detail;
     }
-    const known = ERRORS[code];
+    const known = ERRORS[code] && ERRORS[code].replace('{until}', untilText(detail));
     return (known || ('Problem: ' + (code || 'unknown'))) + (detail ? '\n' + detail : '');
   }
 
@@ -250,6 +280,9 @@
       show('job-error', false);
     }
     show('btn-cancel', running);
+    const h = job.hint, hint = running && (HINTS[typeof h === 'string' ? h : h && h.code] ||
+      (job.kind === 'upload' && job.keyBusy ? 'GarlicSaves is slow or limiting your sign-in: the PS5 may give up. If it does, try later.' : ''));
+    text('job-hint', hint || ''); show('job-hint', !!hint);
     const log = $('job-log'), atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 24;
     const lines = (job.log || []).map(logLine).join('\n');
     if (log.textContent !== lines) { log.textContent = lines; if (atEnd) log.scrollTop = log.scrollHeight; }
@@ -506,6 +539,17 @@
   // transfer checked image by image (GET /api/wukong/send-check, read again only when a job ends or after a change),
   // encrypted by GarlicSaves (POST /api/send-prep) and sent (POST /api/upload, refused while sending is off)
   let sendCheck = null, sendKey = '';
+  // GET /api/key-check: whether GarlicSaves can give the transfer keys now (asked when the send gets ready and when
+  // Send to PS5 is clicked, never on a timer)
+  let keys = null, keyKey = '';
+  async function checkKeys() {
+    try { keys = await api('/api/key-check'); } catch (e) { keys = null; }
+    return keys;
+  }
+  function keyText(k) {
+    return (KEY_WHY[k.why] || 'GarlicSaves can’t give the transfer keys right now') +
+      (k.seconds ? ` (try again after ${clockIn(k.seconds)}).` : '.');
+  }
   const GOES_BACK = { unchanged: 'As downloaded', changed: 'Changed (new slot)', waiting: 'Changed, waiting to be encrypted',
     not_changed: 'Should be changed but isn’t', differs: 'DIFFERS from the download', missing: 'Missing' };
   function refreshSend() {
@@ -549,11 +593,14 @@
     text('send-problems', probs.join('\n')); show('send-problems', probs.length > 0);
     if (probs.length) $('send-images').closest('details').open = true;
     const g = st.garlic || {};
+    if (r.ok && !running && keyKey !== sendKey) { keyKey = sendKey; checkKeys().then(() => renderSend(false, (st && st.job) || {})); }
     $('btn-prep').disabled = busy || running || !(r.waiting || []).length || !g.signedIn;
     $('btn-send').disabled = busy || running || !r.sendEnabled || !r.ok || !copies.length;
     text('send-status', !r.sendEnabled ? 'Sending to the PS5 is off in this version. Nothing has been sent.'
       : !copies.length ? 'First: Put progress into this slot.' : !r.ok ? 'Next: Get ready to send.'
-        : 'Ready: back up, delete Wukong’s saved data on the PS5, then send.');
+        : keys && !keys.ready ? keyText(keys) + ' Don’t delete anything on the PS5 yet.'
+          : 'Ready: back up, delete Wukong’s saved data on the PS5, then send.');
+    $('send-status').className = r.ok && keys && !keys.ready ? 'bad' : '';
   }
   on('btn-copy', () => act(async () => {
     sendCheck = await api('/api/wukong/copy-to-slot', { from: $('copy-from').value, to: $('copy-to').value, edited: $('copy-edited').checked });
@@ -563,6 +610,8 @@
   }));
   on('btn-prep', () => act(() => api('/api/send-prep', {})));
   on('btn-send', () => act(async () => {
+    const k = await checkKeys();
+    if (k && !k.ready) throw new Error(keyText(k) + ' Nothing was sent.');
     if (!window.confirm('Send to the PS5 now?\n\n• Wukong’s saved data is deleted on the PS5, and you have a backup.\n' +
       '• PS5: Data Transfer › “Wukong Save Editor”, User data only.\n• Don’t press the PS5’s power button.')) return;
     await api('/api/upload', {});
