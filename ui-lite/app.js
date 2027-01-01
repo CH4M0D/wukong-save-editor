@@ -171,6 +171,14 @@
     else gs = 'Not signed in.';
     text('garlic-status', gs);
     $('garlic-status').className = g.signedIn && !g.refused ? 'ok' : '';
+    // GarlicSaves Priority (a supporter pass): its jobs skip the free queue. Shown only when GarlicSaves said so.
+    const prio = g.signedIn && !g.refused && g.priority === true;
+    show('garlic-prio', prio);
+    if (prio) {
+      text('garlic-prio', g.priorityUntil ? 'Priority until ' + new Date(g.priorityUntil * 1000).toLocaleString([], {
+        day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : 'Priority');
+      $('garlic-prio').title = 'Your GarlicSaves pass: jobs skip the free queue.';
+    }
     const waiting = si.status === 'waiting' && si.code && si.link;
     show('garlic-code', waiting);
     if (waiting) {
