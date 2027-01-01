@@ -93,16 +93,19 @@ page uses to `WUKONG_API`, or it is refused (a test checks the page against it).
   a slot copied from is the real save, never written over by another slot (`wukong_spares`, `protected_save`). Any slot's own edited copy may go back into it, even the only save or a slot copied from (user, 26 Dec 2026: no spare-only rule for same-slot sends).
 - `engine/wukongitems.py`: item names and types for the edit page (`itemInfo` in `/api/wukong/values`); only
   `EDITABLE` types can be changed, recipes, key/story items and unknown IDs are locked (`not_editable`).
+- `engine/wukongtheme.py`: the player's own pictures (any JPEG/PNG/WebP in the data folder's `theme/`) in the page's
+  header and between the steps; `GET /api/wukong/theme`, `GET /api/wukong/theme/picture`. The app ships no game pictures.
+  Page look: dark ink-and-gold (`ui-lite/style.css`), header art `ui-lite/hero.svg`, Archivo font in `ui-lite/fonts` (OFL).
 - `ui-lite/`: the small page the engine serves (no images, no 3D). `ui/` is upstream's GTA page, no longer served,
   its pictures deleted (Phase 1b). Our icon: `assets/icon.svg` (PNGs, `.ico`, `.icns` rendered from it), `ui-lite/icon.svg`.
 - `tests/test_wse_brand.py`: guards the fork's identity, switches and attribution. `tests/test_wse_phase2.py`: Phase 2.
-  `tests/test_wse_phase3.py`: Phase 3, `tests/test_wse_phase4.py`: Phase 4, `tests/test_wse_phase5.py`: Phase 5 (set `WSE_REAL_SAVE` to a real save to run
+  `tests/test_wse_phase3.py`: Phase 3, `tests/test_wse_phase4.py`: Phase 4, `tests/test_wse_phase5.py`: Phase 5, `tests/test_wse_theme.py`: the pictures (set `WSE_REAL_SAVE` to a real save to run
   their real-save tests; never commit one).
   `tests/conftest.py` turns `SEND_TO_PS5` on for upstream's tests only (they drive fake consoles).
 - Baseline: 4 upstream test files can't load on Windows here (3 need `numpy` for GTA maps, 1 is macOS-only), and
   about 290 upstream tests fail on untouched upstream on this PC too (compare against the `D:\BMW-baseline` worktree).
 - Tests run in two passes:
-  1. Our own, Wukong build: `.venv\Scripts\python -m pytest -q tests/test_wse_brand.py tests/test_wse_phase2.py tests/test_wse_phase3.py tests/test_wse_phase4.py tests/test_wse_phase5.py`
+  1. Our own, Wukong build: `.venv\Scripts\python -m pytest -q tests/test_wse_brand.py tests/test_wse_phase2.py tests/test_wse_phase3.py tests/test_wse_phase4.py tests/test_wse_phase5.py tests/test_wse_theme.py`
   2. Upstream's, GTA VI build (`WSE_TEST_GAME=gta`, our tests skipped):
      `set WSE_TEST_GAME=gta` then `.venv\Scripts\python -m pytest -q -n 4 --continue-on-collection-errors tests`
   Upstream's tests leave `*.zip` files in the working folder: delete them, never commit them.

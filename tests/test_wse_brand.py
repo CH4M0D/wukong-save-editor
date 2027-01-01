@@ -126,7 +126,7 @@ class AppSwitches(unittest.TestCase):
         self.assertIn("if (!u || window.SG_DEMO) { setHidden(pill, true); return; }", js)
         self.assertIn("if (S.state && S.state.update === null) { toast(", js)  # Help's Check for updates
         self.assertIn("Version ${st.app.version} (based on Save Garage ${st.version})", js)
-        self.assertEqual(app.brand.VERSION, '1.0.2')
+        self.assertEqual(app.brand.VERSION, '1.0.3')
 
     def test_velocity_failover_off(self):
         with patch.dict(os.environ, {'SAVEGARAGE_VELOCITY': 'on'}):
@@ -201,7 +201,7 @@ def tracked(*paths):
 
 class NoGtaArtLeft(unittest.TestCase):
     PICTURES = ('.webp', '.png', '.jpg', '.jpeg', '.gif', '.bmp', '.avif', '.svg', '.ico', '.icns')
-    OURS = {'assets/icon.svg', 'assets/icon.ico', 'assets/icon.icns', 'ui-lite/icon.svg',
+    OURS = {'assets/icon.svg', 'assets/icon.ico', 'assets/icon.icns', 'ui-lite/icon.svg', 'ui-lite/hero.svg',
             'desktop/windows/src/WukongSaveEditor.Desktop/Assets/app.ico',
             'desktop/windows/src/WukongSaveEditor.Desktop/Assets/icon-256.png'} | {
             'assets/icon-%d.png' % n for n in (16, 32, 48, 64, 128, 256, 512)} | {

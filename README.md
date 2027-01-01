@@ -102,6 +102,10 @@ What the app is doing, and its log, stay in a panel at the bottom of the window.
 
 ![Your saves, decrypted on the PC, with the log panel at the bottom](docs/screenshots/7-log.png)
 
+**Your own pictures (optional):** put your own PS5 screenshots (`.jpg`, `.png` or `.webp`) in the `theme` folder inside
+the app's data folder (`%LOCALAPPDATA%\WukongSaveEditor\theme` on Windows). The first one fills the header, the rest
+go between the steps. The app ships no game pictures.
+
 ### 4️⃣ Edit
 
 Click **Values** next to a save, change what you want, and click **Save edits to a copy**. The downloaded save is
