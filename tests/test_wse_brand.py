@@ -126,7 +126,7 @@ class AppSwitches(unittest.TestCase):
         self.assertIn("if (!u || window.SG_DEMO) { setHidden(pill, true); return; }", js)
         self.assertIn("if (S.state && S.state.update === null) { toast(", js)  # Help's Check for updates
         self.assertIn("Version ${st.app.version} (based on Save Garage ${st.version})", js)
-        self.assertEqual(app.brand.VERSION, '1.0.1')
+        self.assertEqual(app.brand.VERSION, '1.0.2')
 
     def test_velocity_failover_off(self):
         with patch.dict(os.environ, {'SAVEGARAGE_VELOCITY': 'on'}):
